@@ -424,8 +424,9 @@ html.fulling,html.reading{overflow:hidden}html.hold{overflow:hidden;scrollbar-gu
   .tabs a{padding:0 clamp(9px,3.1vw,15px);font-size:clamp(.82rem,3.5vw,.92rem)}
   .bar .topbar-name,.bar .lang{height:46px}.topbar-name{line-height:44px;font-size:1rem;padding:0 18px}.lang{min-width:46px;padding:0 13px}
   .hero-copy{bottom:calc(100lvh - 100svh + 88px + env(safe-area-inset-bottom))}
-  .hero-name{font-size:clamp(3.2rem,min(18.5vw,11.5vh),5.6rem);line-height:1.16}
-  .hero-bio{font-size:.95rem;line-height:1.75;margin-block:22px 18px}
+  /* الاسم بياخد اللي بيضل من الشاشة بعد الشريط والنبذة والكبسات (--fit من site.js)، فما بيدخل تحت الشريط على الشاشات القصيرة */
+  .hero-name{font-size:clamp(3.2rem,min(18.5vw,11.5vh),5.6rem);font-size:clamp(2.4rem,min(18.5vw,var(--fit,(100svh - 490px)/2.32)),5.6rem);line-height:1.16}
+  .hero-bio{font-size:.95rem;font-size:clamp(.84rem,min(2.45svh,3.9vw),.95rem);line-height:1.75;line-height:clamp(1.32rem,4.3svh,1.66rem);margin-block:22px 18px;margin-block:clamp(10px,(100svh - 500px)*.18,22px) clamp(10px,(100svh - 500px)*.15,18px)}
   .hero-cta{gap:10px;width:100%}
   .hero-cta .btn{flex:1 1 auto;justify-content:center;min-height:50px;padding:0 14px;font-size:.96rem}.hero-cta .cv-card{flex:1 1 100%;padding:8px 16px}.cv-card .file{width:26px;height:31px}.row-break{display:none}
   .stairs .solid{align-self:stretch;padding-inline:12px;font-size:min(1rem,4.45vw)}[dir=rtl] .stairs .solid{white-space:nowrap}
@@ -471,3 +472,4 @@ html.fulling,html.reading{overflow:hidden}html.hold{overflow:hidden;scrollbar-gu
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 @media print{.bar,main,.cinema,.ck{display:none!important}}
+@media (max-width:345px){.hero-cta .btn{padding:0 6px;font-size:.86rem;gap:6px}}

@@ -79,6 +79,13 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
   }
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); document.addEventListener('visibilitychange', onScroll); onScroll();
 
+  /* حجم الاسم عالتلفون: المساحة اللي بتضل بين الشريط اللي فوق وبداية النبذة. بينحسب من جديد إذا المتصفح طلّع شريط أو تغيّرت اللغة */
+  const copy = title.parentElement, fit = () => {
+    const room = hero.offsetHeight - parseFloat(getComputedStyle(copy).bottom) - 68 - (copy.offsetHeight - title.offsetHeight);
+    title.style.setProperty('--fit', Math.floor(room / (title.offsetHeight / parseFloat(getComputedStyle(title).fontSize))) + 'px');
+  };
+  new ResizeObserver(fit).observe(copy); addEventListener('resize', fit); window.visualViewport && visualViewport.addEventListener('resize', fit); fit();
+
   // الانتقال ما بيضل معلّق بالنص: لما السكرول يوقف بيكمّل، أو بيرجع مكانه
   let touch = false, was = 0, down = true, idle;
   const settle = () => { const T = far(), y = scrollY; if (T && !touch && y > 1 && y < T - 1) scrollTo({ top: (down ? y > T * .1 : y > T * .9) ? T : 0, behavior: 'smooth' }); };

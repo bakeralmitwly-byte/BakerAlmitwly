@@ -286,7 +286,11 @@
     function fail() { dead = true; running = false; cv.remove(); root.classList.remove('gl'); }
 
     /* الاسم بينرسم جوا المشهد عشان العدسة تقدر تكسره، والـ h1 بيضل موجود للقراءة والبحث */
+    // مكان الكلام بالصفحة وقت ما انرسم. إذا تحرك (شريط ترجمة، خط حمّل متأخر، خط التلفون مكبّر) بينرسم من جديد بنفس اللحظة
+    const copy = title.parentElement; let drawn = [];
+    const spot = () => { const b = hero.getBoundingClientRect(), t = title.getBoundingClientRect(), c = copy.getBoundingClientRect(); return [t.left - b.left, t.top - b.top, t.width, t.height, c.width, c.height]; };
     function drawTitle() {
+      drawn = spot();
       const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
       const x = c.getContext('2d'), base = hero.getBoundingClientRect();
       x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.scale(D, D); x.globalCompositeOperation = 'lighter';
@@ -332,6 +336,7 @@ write(x, el, base);
       const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
       if (video.readyState >= 2 && video.videoWidth && (fresh || !video.requestVideoFrameCallback)) { fresh = false; upload(video, video.videoWidth, video.videoHeight); if (dead) return; }
 
+      if (spot().some((v, i) => Math.abs(v - drawn[i]) > .5)) drawTitle();
       const rtl = getComputedStyle(title).direction === 'rtl', tb = title.getBoundingClientRect(), hb = hero.getBoundingClientRect();
       const left = tb.left - hb.left, mid = tb.top - hb.top + tb.height * .5;
       let wipe = rtl ? -1e4 : 1e4;
