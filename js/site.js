@@ -5,7 +5,7 @@ root.classList.add('js');
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), mouse = matchMedia('(hover: hover) and (pointer: fine)');
 const digits = n => currentLang === 'ar' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
 const once = (el, fn, threshold = .3, rootMargin = '0px') => { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fn(); } }, { threshold, rootMargin }); el && o.observe(el); };
-let currentLang = 'ar', heroGlass = null, refreshStep = () => {}, moveBead = () => {}, retone = () => {}, pass = { shown: 1, covers: () => true };
+let currentLang = 'ar', heroGlass = null, refreshStep = () => {}, moveBead = () => {};
 
 /* ───────── اللغة ───────── */
 function setLang(lang) {
@@ -26,33 +26,20 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
 
 /* ───────── جاري طبخ الفن ───────── */
 (function () {
-  const L = $('#cookLoader'), t0 = Date.now();
+  const L = $('#cookLoader'), t0 = performance.now();
   let closed = false;
   const done = () => {
     if (closed) return; closed = true;
     root.classList.add('ready');
-    if (L) { L.classList.add('done'); setTimeout(() => L.remove(), 700); }
+    if (L) { L.classList.add('done'); setTimeout(() => L.remove(), 1200); }
     try { sessionStorage.setItem('cooked', '1'); } catch (e) {}
   };
   if (!L) { root.classList.add('ready'); closed = true; return; }
-  // قلبة وحدة كاملة وبس. ما بنستنى الفيديو، البوستر بيغطي لحد ما يجهز
-  const go = () => setTimeout(done, Math.max(0, 2150 - (Date.now() - t0)));
+  // الكلام بيظهر وبيوقف لحظة وبس. ما بنستنى الفيديو، البوستر بيغطي لحد ما يجهز
+  const go = () => setTimeout(done, Math.max(0, 1900 - (performance.now() - (+L.dataset.t || t0))));
   document.fonts ? document.fonts.ready.then(go) : go();
   setTimeout(done, 3500);
   L.addEventListener('click', done); addEventListener('keydown', done, { once: true });
-})();
-
-/* ───────── الانتقالات (الهيرو للرف، وخلف الكاميرا للدرج): ما بتضل معلّقة بالنص. لما السكرول يوقف بتكمّل، أو بترجع مكانها ───────── */
-const spans = [];                                             // كل وحدة بترجّع [من وين بتبلّش, قديش طولها]
-(function () {
-  let touch = false, was = 0, down = true, idle;
-  const settle = () => {
-    if (touch) return;
-    for (const f of spans) { const [a, T] = f(), y = scrollY - a; if (T && y > 1 && y < T - 1) return scrollTo({ top: a + ((down ? y > T * .1 : y > T * .9) ? T : 0), behavior: 'smooth' }); }
-  };
-  addEventListener('touchstart', () => { touch = true; }, { passive: true });
-  ['touchend', 'touchcancel'].forEach(t => addEventListener(t, () => { touch = false; clearTimeout(idle); idle = setTimeout(settle, 260); }, { passive: true }));
-  addEventListener('scroll', () => { if (scrollY !== was) down = scrollY > was; was = scrollY; clearTimeout(idle); idle = setTimeout(settle, 200); }, { passive: true });
 })();
 
 /* ───────── فيديو الهيرو + العدسة + دخوله بكبسة الاسم ───────── */
@@ -91,7 +78,13 @@ const spans = [];                                             // كل وحدة �
     inert(on);
   }
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); document.addEventListener('visibilitychange', onScroll); onScroll();
-  spans.push(() => [0, far()]);
+
+  // الانتقال ما بيضل معلّق بالنص: لما السكرول يوقف بيكمّل، أو بيرجع مكانه
+  let touch = false, was = 0, down = true, idle;
+  const settle = () => { const T = far(), y = scrollY; if (T && !touch && y > 1 && y < T - 1) scrollTo({ top: (down ? y > T * .1 : y > T * .9) ? T : 0, behavior: 'smooth' }); };
+  addEventListener('touchstart', () => { touch = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(t => addEventListener(t, () => { touch = false; clearTimeout(idle); idle = setTimeout(settle, 260); }, { passive: true }));
+  addEventListener('scroll', () => { if (scrollY !== was) down = scrollY > was; was = scrollY; clearTimeout(idle); idle = setTimeout(settle, 200); }, { passive: true });
 
   // بدون WebGL (مثلا لما تفتح الملف من جهازك): العدسة نفسها بس بـ CSS، وبنفس الجولة
   const lens = $('.hero-lens');
@@ -113,32 +106,6 @@ const spans = [];                                             // كل وحدة �
   }
 })();
 
-/* ───────── العدسة: من خلف الكاميرا للدرج ───────── */
-(function () {
-  const box = $('.pass'), from = $('.lens'), into = $('.stairs'), track = $('.pass-in'), gap = $('.pass-gap', track), ba = $('#baPortrait'), tint = $('#baTint');
-  new ResizeObserver(() => box.style.setProperty('--lh', from.offsetHeight + 'px')).observe(from);
-  // صورة عن "خلف الكاميرا" زي ما هو على الشاشة، عشان حافة العدسة تكسرها
-  const paint = (x, W, H, write) => {
-    const r = ba.getBoundingClientRect(), img = $('img', ba), here = location.protocol === 'file:', cut = r.width * (parseFloat(ba.style.getPropertyValue('--x')) || 50) / 100;
-    x.fillStyle = '#16223d'; x.fillRect(0, 0, W, H); x.save(); x.beginPath(); x.roundRect ? x.roundRect(r.left, r.top, r.width, r.height, 26) : x.rect(r.left, r.top, r.width, r.height); x.clip();
-    if (here || !img.naturalWidth) { x.fillStyle = '#31588f'; x.fillRect(r.left, r.top, r.width, r.height); }
-    else {
-      x.drawImage(img, r.left, r.top, r.width, r.height);
-      if (tint.classList.contains('is-active')) { x.globalCompositeOperation = 'color'; x.globalAlpha = .4; x.fillStyle = tint.style.backgroundColor; x.fillRect(r.left, r.top, cut, r.height); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
-    }
-    x.beginPath(); x.rect(r.left + cut, r.top, r.width - cut, r.height); x.clip();
-    if ('filter' in x && !here && img.naturalWidth) { x.filter = getComputedStyle($('.ba-log', ba)).filter; x.drawImage(img, r.left, r.top, r.width, r.height); x.filter = 'none'; } else { x.fillStyle = 'rgba(172,180,170,.5)'; x.fillRect(r.left, r.top, r.width, r.height); }
-    x.fillStyle = '#fff'; x.fillRect(r.left + cut, r.top, 1, r.height); x.restore();
-    if (!here) $$('.slab canvas', from).forEach(c => { const q = c.getBoundingClientRect(); if (c.width) x.drawImage(c, q.left, q.top, q.width, q.height); });
-    x.fillStyle = 'rgba(255,246,228,.9)'; $$('h2,p,.slab span', from).forEach(el => write(x, el, { left: 0, top: 0 }));
-  };
-  pass = Glass.pass({ from, into, knob: $('#baKnob'), paint, tick: () => retone() });
-  const start = () => track.getBoundingClientRect().top + scrollY, far = () => gap.offsetHeight;
-  const onScroll = () => { const T = far(), y = scrollY - start(); pass.turn(!T || y > T - 1 ? 1 : y < 1 ? 0 : y / T, y < -innerHeight * .3 || y > T + innerHeight * .3); };
-  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); addEventListener('load', onScroll); onScroll();
-  spans.push(() => [start(), far()]);
-})();
-
 /* ───────── الشريط: لون النص بيتأقلم مع اللي وراه + الخرزة ───────── */
 (function () {
   const chrome = $$('[data-chrome]'), tones = $$('[data-tone]'), bead = $('.bead'), links = $$('.tabs a');
@@ -147,10 +114,10 @@ const spans = [];                                             // كل وحدة �
   moveBead = () => { const a = links[active]; bead.style.opacity = a ? 1 : 0; if (a) { bead.style.width = a.offsetWidth + 'px'; bead.style.transform = `translateX(${a.offsetLeft}px)`; } };
   function update() {
     queued = false;
-    const rects = tones.map(t => [t.getBoundingClientRect(), t.dataset.tone, t.matches('.stairs')]);
+    const rects = tones.map(t => [t.getBoundingClientRect(), t.dataset.tone]);
     chrome.forEach(c => {
       const r = c.getBoundingClientRect(), y = r.top + r.height / 2; let tone = 'dark';
-      rects.forEach(([b, t, stairs]) => { if (b.top <= y && b.bottom >= y && (!stairs || pass.covers(r.left + r.width / 2, y))) tone = t; });
+      rects.forEach(([b, t]) => { if (b.top <= y && b.bottom >= y) tone = t; });
       c.classList.toggle('on-light', tone === 'light'); c.classList.toggle('on-photo', tone === 'photo');
     });
     const line = innerHeight * .45; let i = -1;
@@ -159,7 +126,7 @@ const spans = [];                                             // كل وحدة �
     if (i !== active) { active = i; moveBead(); links.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
   }
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-  retone = ask; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { ask(); moveBead(); });
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { ask(); moveBead(); });
   document.fonts && document.fonts.ready.then(moveBead); update();
 })();
 
@@ -335,11 +302,11 @@ once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
 
 /* ───────── الدرج: كل درجة عليها الإشي اللي بتطلع فيه. عالكمبيوتر كل حركة سكرول = خطوة، وعلى عرض التلفون الأسهم وبس ───────── */
 (function () {
-  const section = $('.stairs'), cv = $('#stairs-cv'), ctx = cv.getContext('2d'), text = $('.step'), mini = $('.mini');
+  const section = $('.stairs'), cv = $('#stairs-cv'), ctx = cv.getContext('2d'), text = $('.step'), lift = $('.lift'), floor = $('output', lift);
   const num = $('#side-num'), title = $('#side-title'), desc = $('#side-desc'), take = $('#side-take'), cta = $('#side-cta'), up = $('#sideStepUp'), down = $('#sideStepDown');
   // INTRO لقطات بتنزل فيها القعدة على أول درجة، وبعدها PER لقطة بين كل درجة ودرجة
   const TOTAL = 6, INTRO = 14, PER = 24, LAST = INTRO + PER * (TOTAL - 1), SPEED = PER / 1150, FOCUS = .357;
-  const film = [], sharp = [], name = (d, n) => `Images/stairs/${d}${String(n).padStart(3, '0')}.webp`;
+  const film = [], sharp = [];
   let active = 0, swap, pos = 0, goal = 0, was = 0, raf = 0, clear = 0, seen = false;
 
   const scrolly = () => section.classList.contains('scrolly');
@@ -358,7 +325,7 @@ once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
   function put(im, a) {
     const W = cv.width, H = cv.height, wide = section.classList.contains('wide'), end = ease(at(4) + 12, at(5), pos), r = im.width / im.height;
     const all = Math.min(W / r, H) * .95, h = mix(Math.max(W / r, H), wide ? all : W / r * 1.04, end), w = h * r;
-    const x = wide ? mix(Math.max(W - w, Math.min(0, W * .335 - w * FOCUS)), W * .01, end) : mix(Math.max(W - w, Math.min(0, W * .5 - w * FOCUS)), (W - w) * .35, end), y = (H - h) * mix(.72, wide ? 1 : .5, end);
+    const x = wide ? mix(Math.max(W - w, Math.min(0, W * .335 - w * FOCUS)), W * .01, end) : mix(Math.max(W - w, Math.min(0, W * .425 - w * FOCUS)), (W - w) * .35, end), y = (H - h) * mix(.72, wide ? 1 : .97, end);
     ctx.globalAlpha = a; ctx.drawImage(im, x, y, w, h);
   }
   const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, srgb = v => Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055));
@@ -377,34 +344,33 @@ once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
     const far = Math.abs(goal - pos), v = SPEED * dt * Math.max(1, far / PER);
     pos = far <= v || calm.matches ? goal : pos + Math.sign(goal - pos) * v;
     const rest = pos === at(active) && sharp[active]; clear = rest ? Math.min(1, clear + dt / 220) : 0;
-    draw(); if (pos !== goal || (rest && clear < 1)) wake();
+    draw(); if (pos === goal) lamp(0, 160); if (pos !== goal || (rest && clear < 1)) wake();
   }
   function wake() { if (!raf) raf = requestAnimationFrame(t => { if (t - was > 60) was = t - 16; tick(t); }); }
 
-  for (let i = 0; i < TOTAL; i++) { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--k', i); b.innerHTML = '<i></i>'; b.onclick = () => to(i); mini.append(b); }
-  const bars = $$('button', mini);
+  /* ضو الكبسة بيضل شاعل لحد ما توصل الدرجة */
+  let off; function lamp(d, ms) { if (d) lift.dataset.lit = d; else if (!lift.dataset.lit) return; clearTimeout(off); off = setTimeout(() => delete lift.dataset.lit, ms); }
 
   const words = () => {
     section.classList.toggle('begin', active === 0);
     num.textContent = currentLang === 'ar' ? `الخطوة ${digits(active + 1)} من ${digits(TOTAL)}` : `Step ${active + 1} of ${TOTAL}`;
     title.dataset.i18n = `step${active + 1}-title`; desc.dataset.i18n = `step${active + 1}-desc`; take.dataset.i18n = `step${active + 1}-take`;
-    bars.forEach((b, k) => b.setAttribute('aria-label', currentLang === 'ar' ? `الخطوة ${digits(k + 1)}` : `Step ${k + 1}`));
+    floor.textContent = digits(active + 1);
+    up.setAttribute('aria-label', currentLang === 'ar' ? 'اطلع خطوة' : 'Up one step'); down.setAttribute('aria-label', currentLang === 'ar' ? 'انزل خطوة' : 'Down one step');
     title.textContent = T[title.dataset.i18n][currentLang]; desc.textContent = T[desc.dataset.i18n][currentLang]; take.textContent = T[take.dataset.i18n][currentLang];
   };
   refreshStep = words;
   function go(i, quiet) {
     active = i; clear = 0; if (!quiet) seen = true;
     if (seen) { goal = at(i); still(i); }
-    bars.forEach((b, k) => { b.classList.toggle('on', k <= i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); });
-    up.disabled = i >= TOTAL - 1; down.disabled = i <= 0;
+    floor.textContent = digits(i + 1); up.setAttribute('aria-disabled', i >= TOTAL - 1); down.setAttribute('aria-disabled', i <= 0);
     cta.classList.toggle('visible', i === TOTAL - 1 || !scrolly());
     wake(); if (quiet) return words();
     text.classList.add('swap'); clearTimeout(swap); swap = setTimeout(() => { words(); text.classList.remove('swap'); }, 260);
   }
-  const sit = () => { if (pass.shown < .6) return void setTimeout(sit, 120); seen = true; go(active, true); };
-  once(cv, sit, .45);                                             // القعدة بتنزل لما الزائر يوصل وتفتح العدسة، مش قبل
-  const gap = $('.pass-gap', section.parentNode), home = () => section.parentNode.getBoundingClientRect().top + gap.offsetHeight;     // بداية الدرج بعد ما العدسة تخلص
-  const pinned = () => pass.shown >= 1 && home() <= 1 && section.getBoundingClientRect().bottom >= innerHeight - 1;
+  once(cv, () => { seen = true; go(active, true); }, .45);         // القعدة بتنزل لما الزائر يوصل، مش قبل
+  const home = () => section.getBoundingClientRect().top;
+  const pinned = () => home() <= 1 && section.getBoundingClientRect().bottom >= innerHeight - 1;
   addEventListener('scroll', () => {
     if (!scrolly()) return;
     const p = Math.max(0, Math.min(1, -home() / (section.offsetHeight - innerHeight))), i = Math.min(TOTAL - 1, Math.floor(p * TOTAL));
@@ -428,22 +394,35 @@ once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
     if (!mood && fresh !== 'quiet') { mood = 'hold'; busy = now + 450; to(dir > 0 ? 0 : TOTAL - 1); }       // داخل بسرعة: وقّف عند أول درجة
     else if (!mood || (now > busy && fresh)) {
       const n = active + dir;
-      if (n < 0 || n >= TOTAL) mood = 'pass'; else { mood = 'hold'; busy = now + 600; to(n); }
+      if (n < 0 || n >= TOTAL) mood = 'out'; else { mood = 'hold'; busy = now + 600; to(n); }
     }
     if (mood !== 'hold') return;
     if (e.cancelable) e.preventDefault(); else root.classList.add('hold');     // كروم ما بيسمح نوقف سكرول بلّش قبل القسم إلا هيك
     clearTimeout(free); free = setTimeout(() => root.classList.remove('hold'), 180);
   }, { passive: false });
   addEventListener('scroll', () => { if (mood && !pinned()) { mood = ''; root.classList.remove('hold'); } }, { passive: true });
-  up.onclick = () => to(active + 1); down.onclick = () => to(active - 1);
+  let aim = null, tired;                                          // كبستين ورا بعض بسرعة = خطوتين
+  const by = d => { const n = (aim === null ? active : aim) + d; if (n < 0 || n >= TOTAL) return lamp(d, 260); lamp(d, 3000); aim = n; clearTimeout(tired); tired = setTimeout(() => { aim = null; }, 900); to(n); };
+  up.onclick = () => by(1); down.onclick = () => by(-1);
+  // عالتلفون: سحبة على الدرج نفسه = خطوة. الدرج طالع لليسار، فلما تسحبه لليمين بتيجي الدرجة الجاية
+  let tx = 0, ty = 0;
+  cv.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  cv.addEventListener('touchend', e => { const x = e.changedTouches[0].clientX - tx, y = e.changedTouches[0].clientY - ty; if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) * 1.4) by(Math.sign(x)); }, { passive: true });
+  function seat() {                                              // حجم الكبسة ومكانها حسب المشهد
+    const W = cv.offsetWidth, H = cv.offsetHeight, wide = section.classList.contains('wide'), h = Math.max(W * 9 / 16, H), w = h * 16 / 9;
+    const edge = W * .335 - w * (FOCUS - .14), top = wide ? (H - h) * .72 + h * .43 : 6, room = wide ? H - top - 14 : H * .7;       // edge = وين بتبلّش الدرجة من الشمال
+    const tall = Math.min(room, wide ? Math.max(205, Math.min(250, (edge - 18) / .409)) : 214), half = tall * .2045, x = wide ? half + Math.max(12, edge / 2 - half) : W - half - 6;
+    lift.style.setProperty('--tall', tall + 'px'); lift.style.left = cv.offsetLeft + x + 'px'; lift.style.top = cv.offsetTop + top + (wide ? room : tall) / 2 + 'px';
+  }
   const mode = () => {
     const wide = innerWidth > 820 && innerHeight >= 460 && innerWidth / innerHeight > 1.15; section.classList.toggle('wide', wide); section.classList.toggle('scrolly', wide && mouse.matches);
-    go(active, true);
+    go(active, true); seat();
   };
   mouse.addEventListener('change', mode); addEventListener('resize', mode); mode();
   new ResizeObserver(() => {
     const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2, 2560 / Math.max(1, r.width)), w = Math.round(r.width * d), h = Math.round(r.height * d);
     if (w !== cv.width || h !== cv.height) { cv.width = w; cv.height = h; draw(); }
+    seat();
   }).observe(cv);
 })();
 

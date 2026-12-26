@@ -18,7 +18,7 @@
 <link rel="preload" as="image" href="Images/hero-poster.jpg" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="fonts/plexarabic-600.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/almarai-400.woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/site.css?v=11">
 <link rel="stylesheet" href="css/charter.css">
 <noscript><style>.ck{display:none!important}.spread{grid-template-rows:1fr!important;visibility:visible!important}</style></noscript>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9EQV1PLKMN"></script>
@@ -26,67 +26,11 @@
 </head>
 <body>
 
-<!-- جاري طبخ الفن: أول زيارة بس -->
-<div class="ck" id="cookLoader" role="status" aria-label="جاري طبخ الفن">
-  <div class="ck-stage" aria-hidden="true">
-    <svg class="ck-flame" viewBox="0 0 120 60"><path d="M14 60 C5 53.4 10 44.2 14 38.0 C18 44.2 23 53.4 14 60Z" fill="#ff7a2a" opacity=".92"/><path d="M31 60 C22 49.8 27 35.5 31 26.0 C35 35.5 40 49.8 31 60Z" fill="#ff7a2a" opacity=".92"/><path d="M48 60 C39 47.4 44 29.8 48 18.0 C52 29.8 57 47.4 48 60Z" fill="#ff7a2a" opacity=".92"/><path d="M60 60 C51 44.4 56 22.6 60 8.0 C64 22.6 69 44.4 60 60Z" fill="#ff7a2a" opacity=".92"/><path d="M72 60 C63 46.8 68 28.3 72 16.0 C76 28.3 81 46.8 72 60Z" fill="#ff7a2a" opacity=".92"/><path d="M89 60 C80 49.8 85 35.5 89 26.0 C93 35.5 98 49.8 89 60Z" fill="#ff7a2a" opacity=".92"/><path d="M106 60 C97 52.8 102 42.7 106 36.0 C110 42.7 115 52.8 106 60Z" fill="#ff7a2a" opacity=".92"/><path d="M14 60 C5 56.4 10 51.3 14 47.9 C18 51.3 23 56.4 14 60Z" fill="#ffd69a" opacity=".95"/><path d="M31 60 C22 54.4 27 46.5 31 41.3 C35 46.5 40 54.4 31 60Z" fill="#ffd69a" opacity=".95"/><path d="M48 60 C39 53.1 44 43.4 48 36.9 C52 43.4 57 53.1 48 60Z" fill="#ffd69a" opacity=".95"/><path d="M60 60 C51 51.4 56 39.4 60 31.4 C64 39.4 69 51.4 60 60Z" fill="#ffd69a" opacity=".95"/><path d="M72 60 C63 52.7 68 42.6 72 35.8 C76 42.6 81 52.7 72 60Z" fill="#ffd69a" opacity=".95"/><path d="M89 60 C80 54.4 85 46.5 89 41.3 C93 46.5 98 54.4 89 60Z" fill="#ffd69a" opacity=".95"/><path d="M106 60 C97 56.0 102 50.5 106 46.8 C110 50.5 115 56.0 106 60Z" fill="#ffd69a" opacity=".95"/></svg>
-    <div class="ck-steam"><i></i><i></i><i></i></div>
-
-    <!-- pan, back half (handle + inside) -->
-    <svg class="ck-pan ck-pan-back" viewBox="0 0 300 84">
-      <defs>
-        <linearGradient id="ckH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4b52"/><stop offset="1" stop-color="#26262a"/></linearGradient>
-        <radialGradient id="ckIn" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#3a2b25"/><stop offset="1" stop-color="#0e0e10"/></radialGradient>
-      </defs>
-      <g transform="rotate(5 206 25)">
-        <rect x="206" y="19" width="88" height="13" rx="6.5" fill="url(#ckH)"/>
-        <rect x="212" y="21.5" width="70" height="2" rx="1" fill="#fff" opacity=".12"/>
-        <circle cx="285" cy="25.5" r="2.7" fill="#121214"/>
-      </g>
-      <ellipse cx="118" cy="16" rx="100" ry="12" fill="url(#ckIn)"/>
-      <ellipse cx="118" cy="16" rx="100" ry="12" fill="none" stroke="#5d5d66" stroke-width="3"/>
-    </svg>
-
-    <!-- clapperboard: it flips like a pancake and claps shut on landing -->
-    <div class="ck-board"><div class="ck-board-in">
-      <svg viewBox="0 0 120 104">
-        <defs>
-          <clipPath id="ckS1"><rect x="6" y="24" width="108" height="14" rx="3"/></clipPath>
-          <clipPath id="ckS2"><rect x="6" y="8" width="108" height="14" rx="3"/></clipPath>
-        </defs>
-        <rect x="6" y="38" width="108" height="62" rx="5" fill="#efeae1"/>
-        <g stroke="#1b1b1e" stroke-width="2" stroke-linecap="round" opacity=".9">
-          <line x1="16" y1="57" x2="104" y2="57"/><line x1="16" y1="74" x2="104" y2="74"/><line x1="54" y1="57" x2="54" y2="74"/>
-        </g>
-        <rect x="16" y="83" width="38" height="6" rx="3" fill="#1b1b1e" opacity=".85"/>
-        <circle cx="97" cy="86" r="4.5" fill="#ff7a2a"/>
-        <rect x="6" y="24" width="108" height="14" rx="3" fill="#1b1b1e"/>
-        <g clip-path="url(#ckS1)" fill="#efeae1"><polygon points="-10,24 -1,24 -8,38 -17,38"/><polygon points="8,24 17,24 10,38 1,38"/><polygon points="26,24 35,24 28,38 19,38"/><polygon points="44,24 53,24 46,38 37,38"/><polygon points="62,24 71,24 64,38 55,38"/><polygon points="80,24 89,24 82,38 73,38"/><polygon points="98,24 107,24 100,38 91,38"/><polygon points="116,24 125,24 118,38 109,38"/></g>
-        <g class="ck-arm">
-          <rect x="6" y="8" width="108" height="14" rx="3" fill="#1b1b1e"/>
-          <g clip-path="url(#ckS2)" fill="#efeae1"><polygon points="-17,8 -8,8 -1,22 -10,22"/><polygon points="1,8 10,8 17,22 8,22"/><polygon points="19,8 28,8 35,22 26,22"/><polygon points="37,8 46,8 53,22 44,22"/><polygon points="55,8 64,8 71,22 62,22"/><polygon points="73,8 82,8 89,22 80,22"/><polygon points="91,8 100,8 107,22 98,22"/><polygon points="109,8 118,8 125,22 116,22"/></g>
-          <circle cx="12" cy="22" r="3" fill="#8d877d"/>
-        </g>
-      </svg>
-    </div></div>
-
-    <!-- pan, front wall (hides the bottom of the board so it sits inside the pan) -->
-    <svg class="ck-pan ck-pan-front" viewBox="0 0 300 84">
-      <defs>
-        <linearGradient id="ckB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46464d"/><stop offset=".5" stop-color="#2b2b30"/><stop offset="1" stop-color="#18181b"/></linearGradient>
-      </defs>
-      <path d="M18 16 C20 54 62 72 118 72 C174 72 216 54 218 16 C200 27 160 28 118 28 C76 28 36 27 18 16 Z" fill="url(#ckB)"/>
-      <path d="M30 30 C38 50 62 62 92 66" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3" stroke-linecap="round"/>
-      <path d="M64 67 C86 72 150 72 172 67" fill="none" stroke="#ff9a4d" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
-      <path d="M18 16 C36 27 76 28 118 28 C160 28 200 27 218 16" fill="none" stroke="#6a6a73" stroke-width="3" stroke-linecap="round"/>
-    </svg>
-
-    <div class="ck-ring"></div>
-    <div class="ck-sparks"><i style="--a:-95deg"></i><i style="--a:-62deg"></i><i style="--a:-30deg"></i><i style="--a:0deg"></i><i style="--a:30deg"></i><i style="--a:62deg"></i><i style="--a:95deg"></i></div>
-  </div>
-  <p class="ck-title"><span>جاري</span> <span>طبخ</span> <span>الفن</span></p>
-</div>
-<script>try{if(sessionStorage.getItem('cooked')){document.getElementById('cookLoader').remove()}}catch(e){}</script>
+<!-- جاري طبخ الفن: كرت عنوان زي بداية الأفلام، أول زيارة بس -->
+<div class="ck" id="cookLoader" role="status" aria-label="جاري طبخ الفن"><p class="ck-title"><span>جاري</span> <span>طبخ</span> <span>الفن</span></p></div>
+<script>(function(){var L=document.getElementById('cookLoader');try{if(sessionStorage.getItem('cooked'))return L.remove()}catch(e){}
+function on(){if(!L.dataset.t){L.dataset.t=Math.round(performance.now());L.classList.add('in')}}
+document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on();setTimeout(on,900)})()</script>
 
 <header class="bar">
   <span class="topbar-name glass" data-gl data-chrome data-i18n="nav-name">بكر المتولي</span>
@@ -347,8 +291,7 @@
   </div>
 </section>
 
-<!-- ═════════ خلف الكاميرا، وبعدها العدسة بتكبر وبتدخل على الدرج (.pass) ═════════ -->
-<div class="pass"><div class="pass-out">
+<!-- ═════════ خلف الكاميرا ═════════ -->
 <section class="lens" id="lens" data-tone="dark">
   <div class="wrap lens-grid">
     <div class="lens-text">
@@ -374,10 +317,8 @@
     </div>
   </div>
 </section>
-<div class="pass-gap"></div></div>
 
-<!-- ═════════ آلية العمل: درج، وعلى كل درجة الإشي اللي بتطلع فيه. اللقطات بـ Images/stairs ═════════ -->
-<div class="pass-in">
+<!-- ═════════ آلية العمل: درج، وعلى كل درجة الإشي اللي بتطلع فيه. اللقطات بـ js/stairs.js ═════════ -->
 <section class="stairs" id="process" data-tone="light">
   <div class="stairs-pin">
     <canvas id="stairs-cv" aria-hidden="true"></canvas>
@@ -392,14 +333,14 @@
       </div>
       <a class="solid" id="side-cta" href="https://wa.me/962799112787" target="_blank" rel="noopener" data-i18n="process-cta">احجز جلسة العصف الذهني لمشروعك مجانا</a>
     </div>
-    <div class="step-nav glass" data-bezel="22" data-depth="30">
-      <button type="button" id="sideStepDown" aria-label="الخطوة السابقة"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></button>
-      <div class="mini"></div>
-      <button type="button" id="sideStepUp" aria-label="الخطوة التالية"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg></button>
+    <!-- كبسة المصعد: صورة معدن (Blender)، والرقم والضو من site.js -->
+    <div class="lift">
+      <img src="Images/lift.webp" alt="" width="319" height="780"><img class="lit-up" src="Images/lift-up.webp" alt="" width="319" height="780"><img class="lit-down" src="Images/lift-down.webp" alt="" width="319" height="780">
+      <output aria-hidden="true">١</output>
+      <button type="button" id="sideStepUp" aria-label="اطلع خطوة"></button><button type="button" id="sideStepDown" aria-label="انزل خطوة"></button>
     </div>
   </div>
 </section>
-<div class="pass-gap"></div></div></div>
 
 <!-- ═════════ عني + تواصل ═════════ -->
 <section class="end" id="about" data-tone="light">
@@ -459,8 +400,8 @@
 </div>
 
 <script src="js/i18n.js"></script>
-<script src="js/glass.js"></script>
-<script src="js/site.js"></script>
+<script src="js/glass.js?v=11"></script>
+<script src="js/site.js?v=11"></script>
 <script src="js/portrait.js"></script>
 <script src="js/charter.js"></script>
 </body>
