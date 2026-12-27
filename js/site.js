@@ -5,7 +5,31 @@ root.classList.add('js');
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), mouse = matchMedia('(hover: hover) and (pointer: fine)');
 const digits = n => currentLang === 'ar' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
 const once = (el, fn, threshold = .3, rootMargin = '0px') => { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fn(); } }, { threshold, rootMargin }); el && o.observe(el); };
-let currentLang = 'ar', heroGlass = null, refreshStep = () => {}, moveBead = () => {};
+let currentLang = 'ar', heroGlass = null, refreshStep = () => {}, refreshReel = () => {}, moveBead = () => {};
+
+/* عالكمبيوتر حركة سكرول وحدة = خطوة وحدة، بكروت الفيديوهات وبالدرج. تاتش باد الماك بيضل يبعث سكرول ثانية كاملة بعد ما ترفع إيدك،
+   فالحركة الجديدة بنعرفها يا إما بعد سكون، يا إما لما الدفعة تقوى فجأة. */
+let lastWheel = 0, force = 0, fresh = '';
+addEventListener('wheel', e => { const now = performance.now(), d = Math.max(Math.abs(e.deltaX), Math.abs(e.deltaY)); fresh = now - lastWheel > 160 ? 'quiet' : d > force * 1.5 + 12 ? 'push' : ''; lastWheel = now; force = d; }, { passive: true, capture: true });
+function wheelSteps(section, { on, pinned, total, at, to, gap, side }) {     // side: إذا موجودة، السحبة لجنب بتقلّب كمان
+  let mood = '', busy = 0, free;
+  section.addEventListener('wheel', e => {
+    const flat = side && Math.abs(e.deltaX) > Math.abs(e.deltaY), dir = flat ? -Math.sign(e.deltaX) * side() : Math.sign(e.deltaY);
+    if (!on() || e.ctrlKey || !dir) return;
+    if (!pinned()) { mood = ''; return; }
+    if (flat && (at() + dir < 0 || at() + dir >= total)) return e.preventDefault();
+    const now = performance.now();
+    if (!mood && fresh !== 'quiet') { mood = 'hold'; busy = now + 450; to(dir > 0 ? 0 : total - 1); }       // داخل بسرعة: وقّف عند أول خطوة
+    else if (!mood || (now > busy && fresh)) {
+      const n = at() + dir;
+      if (n < 0 || n >= total) mood = 'out'; else { mood = 'hold'; busy = now + gap; to(n); }
+    }
+    if (mood !== 'hold') return;
+    if (e.cancelable) e.preventDefault(); else root.classList.add('hold');     // كروم ما بيسمح نوقف سكرول بلّش قبل القسم إلا هيك
+    clearTimeout(free); free = setTimeout(() => root.classList.remove('hold'), 180);
+  }, { passive: false });
+  addEventListener('scroll', () => { if (mood && !pinned()) { mood = ''; root.classList.remove('hold'); } }, { passive: true });
+}
 
 /* ───────── اللغة ───────── */
 function setLang(lang) {
@@ -17,7 +41,7 @@ function setLang(lang) {
   $$('[data-i18n-aria]').forEach(el => { const t = T[el.dataset.i18nAria]; if (t) el.setAttribute('aria-label', t[lang]); });
   const b = $('.lang'); b.textContent = lang === 'ar' ? 'EN' : 'عربي'; b.lang = lang === 'ar' ? 'en' : 'ar';
   b.setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التبديل للعربي');
-  roles(); refreshStep(); requestAnimationFrame(() => { moveBead(); heroGlass && heroGlass.retitle(); });
+  roles(); refreshStep(); refreshReel(); requestAnimationFrame(() => { moveBead(); heroGlass && heroGlass.retitle(); });
   try { localStorage.setItem('lang', lang); } catch (e) {}
 }
 /* سطر الكتاب الصغير فيه "أ | ب": كل جزء لحاله، عشان عالتلفون ينزلوا تحت بعض بدون الخط */
@@ -169,20 +193,19 @@ once($('.book:nth-child(2)'), () => $('.stack').classList.add('hint'), .9);
 (function () {
   // يوتيوب بيرفض يشتغل جوا ملف مفتوح من الجهاز. الزوار ما بيشوفوا هالملاحظة، بس إنت وإنت بتجرّب
   const EMBED = location.protocol !== 'file:' && root.dataset.embed !== 'off';
-  const players = $$('.player'), stage = $('.stage'), room = $('.theatre'), YT = 'https://www.youtube.com';
-  const stop = p => { const f = $('iframe', p); if (f) f.remove(); p.classList.remove('playing'); if (p === stage) room.classList.remove('live'); };
+  const film = $('.film'), YT = 'https://www.youtube.com';
+  const stop = p => { const f = $('iframe', p); if (f) f.remove(); p.classList.remove('playing'); };
   const tell = (f, func, args = []) => f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), YT);
-  function play(p) {
-    players.forEach(stop);
-    const f = document.createElement('iframe');
-    f.src = `${YT}/embed/${p.dataset.yt}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  function mount(p, id, more) {
+    stop(p); const f = document.createElement('iframe');
+    f.src = `${YT}/embed/${id}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${more || ''}`;
     f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture; web-share'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
-    f.title = $('img', p).alt || 'YouTube'; p.append(f); p.classList.add('playing');
-    if (p === stage) { room.classList.add('live'); f.addEventListener('load', () => f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', YT)); }
+    f.title = ($('img', p) || {}).alt || 'YouTube'; p.append(f); p.classList.add('playing'); return f;
   }
-  function note(p) {
+  const play = p => { hush(); mount(p, p.dataset.yt); };
+  function note(p, href) {
     if ($('.soon', p)) return; const d = document.createElement('p'), a = document.createElement('a'); d.className = 'glass soon'; d.append(T['yt-note'][currentLang] + ' ', a);
-    a.href = $('.poster', p).href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T['yt-open'][currentLang]; p.append(d);
+    a.href = href || $('.poster', p).href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T['yt-open'][currentLang]; p.append(d);
   }
   function full(p) {
     if (!p.classList.contains('playing')) play(p);
@@ -192,58 +215,131 @@ once($('.book:nth-child(2)'), () => $('.stack').classList.add('hint'), .9);
       p.classList.add('full'); root.classList.add('fulling');
       const x = document.createElement('button'); x.type = 'button'; x.className = 'glass round unfull'; x.setAttribute('aria-label', T['book-close'][currentLang]);
       x.innerHTML = '<svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg>';
-      const off = () => { p.classList.remove('full'); root.classList.remove('fulling'); x.remove(); removeEventListener('keydown', key); };
+      const off = () => { p.classList.remove('full'); root.classList.remove('fulling'); x.remove(); removeEventListener('keydown', key); p.dispatchEvent(new Event('unfull')); };
       const key = e => { if (e.key === 'Escape') off(); }; addEventListener('keydown', key); x.onclick = off; p.append(x);
     };
     if (!ask) return fake();
     try { const r = ask.call(el); if (r && r.catch) r.catch(fake); } catch (e) { fake(); }
   }
-  players.forEach(p => {
-    $('.poster', p).addEventListener('click', e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); EMBED ? play(p) : note(p); });
-    const b = $('.fs', p); if (EMBED) b.onclick = () => full(p); else b.hidden = true;
-  });
+  $('.poster', film).addEventListener('click', e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); EMBED ? play(film) : note(film); });
+  if (EMBED) $('.fs', film).onclick = () => full(film); else $('.fs', film).hidden = true;
 
-  /* الريلز: الصورة نفسها بتطير من مكانها للشاشة، واللي كانت عالشاشة بترجع لمكانها. وبس يخلص الريل بييجي اللي بعده لحاله */
-  const thumbs = $$('.thumb'), img = $('img', stage), link = $('.poster', stage), src = i => `Images/yt/${thumbs[i].dataset.yt}.webp`;
-  let at = 0, trip = 0;
-  thumbs.forEach(t => { const b = document.createElement('span'); b.className = 'bars'; b.innerHTML = '<i></i><i></i><i></i>'; t.append(b); });
-  const spot = el => { const a = el.getBoundingClientRect(), b = room.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, r: parseFloat(getComputedStyle(el).borderRadius) }; };
-  function fly(url, from, to, lift) {
-    const d = document.createElement('div'), big = Math.max(from.w, to.w), bh = Math.max(from.h, to.h), k = s => s.w / big; d.className = 'flyer';
-    d.style.cssText = `width:${big}px;height:${bh}px`; d.innerHTML = `<img src="${url}" alt="">`; room.append(d);
-    const f = (s, dx = 0, dy = 0, z = 0) => ({ transform: `translate(${s.x + dx}px,${s.y + dy}px) scale(${k(s)}) rotate(${z}deg)`, borderRadius: s.r / k(s) + 'px' });
-    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, w: (from.w + to.w) / 2, h: 0, r: (from.r + to.r) / 2 }, tilt = (to.x > from.x ? 1 : -1) * (lift ? 5 : -3);
-    const a = d.animate([{ ...f(from), easing: 'cubic-bezier(.45,0,.75,.6)' }, { ...f(mid, 0, lift ? -26 : 18, tilt), easing: 'cubic-bezier(.2,.5,.15,1)' }, f(to)], { duration: calm.matches ? 1 : lift ? 620 : 520 });
-    return a.finished.catch(() => {}).then(() => d);
-  }
-  function pick(i, go) {
-    if (i === at) { if (EMBED && !stage.classList.contains('playing')) play(stage); return; }
-    const old = at, now = thumbs[i], live = $('iframe', stage), run = ++trip, a = spot(now), b = spot(stage), c = spot(thumbs[old]);
-    at = i; const n = $('.soon', stage); if (n) n.remove(); stage.dataset.yt = now.dataset.yt; link.href = `${YT}/shorts/${now.dataset.yt}`;
-    now.classList.add('away'); thumbs[old].classList.add('away'); stage.classList.add('swap');
-    thumbs.forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-pressed', k === i); });
-    // المشغّل نفسه بيضل، وبنطلب منه الفيديو الجديد. هيك المتصفح ما بيوقف الصوت بين ريل وريل
-    const reuse = go && EMBED && live && live.dataset.ready; if (reuse) tell(live, 'loadVideoById', [now.dataset.yt]); else stop(stage);
-    fly(src(old), b, c).then(d => { thumbs[old].classList.remove('away'); d.remove(); });
-    fly(src(i), a, b, true).then(d => {
-      now.classList.remove('away'); if (run !== trip) return d.remove();
-      img.src = src(i); stage.classList.remove('swap'); if (go && EMBED && !reuse) play(stage);
-      (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => setTimeout(() => d.remove(), reuse ? 260 : 40));
-    });
-    const r = stage.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight + 40) stage.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' });
-  }
-  thumbs.forEach((t, i) => { t.setAttribute('aria-pressed', i === 0); t.onclick = () => pick(i, true); });
-  addEventListener('message', e => {
-    const f = $('iframe', stage); if (e.origin !== YT || !f || e.source !== f.contentWindow) return;
-    let m; try { m = JSON.parse(e.data); } catch (_) { return; } if (m.event === 'onReady' || m.event === 'initialDelivery') f.dataset.ready = 1;
-    const state = m.event === 'onStateChange' ? m.info : m.event === 'infoDelivery' && m.info ? m.info.playerState : null;
-    if (state === 1) { f.dataset.ready = 1; f.dataset.ran = 1; room.classList.add('live'); }
-    if (state === 2) room.classList.remove('live');
-    if (state === 0 && f.dataset.ran) { delete f.dataset.ran; pick((at + 1) % thumbs.length, true); }
+  /* ───── كروت الفيديوهات: السكرول هو رقم الكرت اللي فوق، واللي بعده بيبين من تحته ───── */
+  const section = $('.reels'), head = $('.reels-head', section), lane = $('.reel-run', section), view = $('.deck', lane), cards = $$('.reel', view), screen = $('.screen', view), glyph = $('.deck>.play'), skip = $('.skip', view), snd = $('.snd', view), num = $('.reel-num', view);
+  const N = cards.length, WIDE = matchMedia('(min-width:901px),(orientation:landscape)'), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), side = () => root.dir === 'rtl' ? 1 : -1;      // بالعربي الجاي عاليسار، وبالإنجليزي عاليمين
+  view.insertAdjacentHTML('beforeend', '<i class="svh"></i>');
+  cards.forEach(c => {                                              // صورتين زيادة من نفس الفيديو بيتبدلوا لحد ما يوصل يوتيوب
+    const s = document.createElement('span'); s.className = 'shots'; s.append($('img', c)); for (let k = 1; k <= +c.dataset.cuts; k++) { const m = new Image(); m.className = 'cut'; m.alt = ''; m.dataset.src = `Images/yt/${c.dataset.yt}-${k}.webp`; s.append(m); }
+    c.append(s, Object.assign(document.createElement('span'), { className: 'far' }));
   });
-  // عالتلفون: سحبة لفوق أو لجنب عالشاشة بتجيب اللي بعده
-  let sx = 0; stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
-  stage.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 46) pick((at + (d > 0 === (root.dir === 'rtl') ? 1 : -1) + thumbs.length) % thumbs.length, stage.classList.contains('playing')); }, { passive: true });
+  let W = 0, H = 0, wide = false, step = 1, cw = 0, pos = 0, cur = -1, dir = 1;
+
+  const home = () => lane.getBoundingClientRect().top, len = () => step * (N - 1), pinned = () => home() <= 1 && lane.getBoundingClientRect().bottom >= innerHeight - 1;
+  function fit() {
+    const keep = pos, inside = pinned(), small = $('.svh', view).offsetHeight, low = small < 500; W = view.clientWidth; H = small; wide = WIDE.matches; view.classList.toggle('low', low);
+    const top = low ? 76 : wide ? 100 : 72, bot = low ? 24 : wide ? 104 : 136, h = Math.min(H - top - bot, wide ? Math.min(760, W * .42 * 16 / 9) : W * .74 * 16 / 9), cy = top + (H - top - bot) / 2, box = `width:${cw = h * 9 / 16}px;height:${h}px;left:${(W - cw) / 2}px;top:${cy - h / 2}px`;
+    cards.forEach((c, i) => c.style.cssText = `${box};z-index:${N - i}`); screen.style.cssText = `${box};border-radius:30px`; glyph.style.cssText = `left:50%;top:${cy}px`;
+    step = H * (wide ? .7 : .62); lane.style.height = len() + view.offsetHeight + 'px';
+    if (inside && keep) jump(scrollY + home() + keep * step); draw();
+  }
+  function draw() {
+    const top = home(); if (top > innerHeight * 1.2 || top < -len() - innerHeight * 1.2) return away();
+    const was = pos; pos = clamp(-top / step, 0, N - 1); if (Math.abs(pos - was) > .004) { dir = pos > was ? 1 : -1; if (pos > .5) view.classList.add('moved'); skip.classList.toggle('up', dir < 0); }
+    head.style.opacity = wide ? clamp(1 - pos * 2.5) : '';      // العنوان جنب الكروت بيفضّي مكانه للكرت اللي بيمر
+    const s = side(), A = cw * (wide ? 1.75 : .62), q = wide ? .42 : .6;
+    cards.forEach((c, i) => {
+      const d = i - pos, off = d > (wide ? 5 : 3.4) || -d * cw * 1.07 > (W + cw) / 2 + 40; c.style.visibility = off ? 'hidden' : ''; if (off) return;
+      // جاي: ورا الكرت اللي فوق وبيطل من جنبه. رايح: بينسحب لجنب
+      const x = d >= 0 ? -A * (1 - Math.exp(-d * q)) : -d * cw * 1.07;
+      c.style.transform = `translateX(${x * s}px) scale(${d > 0 ? 1 - .15 * (1 - Math.exp(-d * .7)) : 1})`; c.lastChild.style.opacity = d > 0 ? Math.min(.8, d * .26) : 0;
+    });
+    const i = Math.round(pos); if (i !== cur) { cur = i; refreshReel(); [i, i + 1].forEach(k => cards[k] && $$('[data-src]', cards[k]).forEach(m => { m.src = m.dataset.src; m.removeAttribute('data-src'); })); }
+    Math.abs(pos - i) < .06 && pinned() ? stay(i) : away();
+  }
+  refreshReel = () => { const i = Math.max(0, cur), b = document.createElement('b'), s = document.createElement('span'); b.textContent = digits(i + 1); s.textContent = (currentLang === 'ar' ? 'من ' : 'of ') + digits(N); num.replaceChildren(b, s); if (W) draw(); };
+
+  /* المشغّل: iframe واحد بس لكل الفيديوهات، وبينزل أول مرة الكاميرا توقف. هيك الموقع بيضل خفيف والصوت ما بيقطع بين فيديو وفيديو */
+  const net = navigator.connection || {}, AUTO = EMBED && !calm.matches && !net.saveData && !/2g|3g/.test(net.effectiveType || '');
+  let here = -1, loaded = -1, ready = false, state = -1, loud = false, paused = false, asked = false, clock = 0, total = 0, beat = 0, wait = 0;
+  const ask = (fn, a) => { const f = $('iframe', screen); f && ready && tell(f, fn, a); }, idle = on => view.classList.toggle('idle', on);
+  function hush() { loud = false; snd.setAttribute('aria-pressed', false); ask('mute'); }
+  function stay(i) {
+    if (i === here) return; away(); here = i; const c = cards[i], cuts = $$('.cut', c); c.classList.add('here'); paused = false; idle(EMBED && !AUTO && !asked);
+    let k = 0; if (cuts.length && !calm.matches) beat = setInterval(() => { k = (k + 1) % (cuts.length + 1); cuts.forEach((m, j) => m.classList.toggle('now', j === k - 1)); }, 1300);
+    if (AUTO || asked) wait = setTimeout(sync, 320);
+  }
+  function away() {
+    if (here < 0) return; const c = cards[here]; here = -1; clearInterval(beat); clearTimeout(wait); c.classList.remove('here'); $$('.now', c).forEach(m => m.classList.remove('now'));
+    screen.classList.remove('on'); idle(false); ask('pauseVideo'); const n = $('.soon', view); if (n) n.remove(); if (screen.classList.contains('hand')) drop();
+  }
+  const drop = () => { stop(screen); screen.classList.remove('hand', 'on'); loaded = -1; ready = false; state = -1; };
+  function sync() {
+    if (here < 0 || paused) return;
+    if (!$('iframe', screen)) return start(`&controls=0&disablekb=1&fs=0&iv_load_policy=3${loud ? '' : '&mute=1'}`);
+    if (!ready) return; if (loaded !== here) { loaded = here; state = -1; screen.style.setProperty('--p', 0); ask('loadVideoById', [cards[here].dataset.yt]); } else ask('playVideo');
+  }
+  function start(more) { loaded = here; ready = false; state = -1; const f = mount(screen, cards[here].dataset.yt, more); f.tabIndex = -1; f.addEventListener('load', () => f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', YT)); }
+  addEventListener('message', e => {
+    const f = $('iframe', screen); if (e.origin !== YT || !f || e.source !== f.contentWindow) return;
+    let m; try { m = JSON.parse(e.data); } catch (_) { return; } const v = m.info && typeof m.info === 'object' ? m.info : {};
+    if (!ready && (m.event === 'onReady' || m.event === 'initialDelivery')) { ready = true; if (loaded !== here) sync(); if (loud) ask('unMute'); }
+    if (v.currentTime >= 0) clock = v.currentTime; if (v.duration) total = v.duration; if (total) screen.style.setProperty('--p', clamp(clock / total));
+    const s = m.event === 'onStateChange' ? m.info : v.playerState; if (typeof s !== 'number') return; const old = state; state = s;
+    if (s === 1 && loaded === here && !paused) { screen.classList.add('on'); clearInterval(beat); }
+    if (s === 1 && here < 0) ask('pauseVideo');
+    if (s === 0 && old === 1 && here >= 0 && loaded === here && !document.fullscreenElement && !root.classList.contains('fulling')) here < N - 1 && !calm.matches ? to(here + 1) : ask('playVideo');      // خلص الفيديو: اللي بعده
+  });
+  snd.onclick = () => {
+    if (!EMBED) return note(view, cards[cur].href); loud = !loud; snd.setAttribute('aria-pressed', loud); if (loud) { stop(film); asked = true; paused = false; idle(false); }
+    if (!$('iframe', screen)) return sync(); ask(loud ? 'unMute' : 'mute'); if (!loud) return; ask('setVolume', [100]); ask('playVideo');
+    // الآيفون أحيانا بيوقف الفيديو لما الصوت ينفتح من برا المشغّل. ساعتها بنعطي الزائر كبسات يوتيوب نفسها
+    const i = here; setTimeout(() => { if (i === here && loud && ready && !paused && state === 2) byHand(); }, 1200);
+  };
+  function byHand() { screen.classList.add('hand'); start(`&start=${Math.floor(clock)}`); }
+  $('.big', view).onclick = () => { if (!EMBED) return note(view, cards[cur].href); if (here < 0) return; stop(film); if (loaded !== here) clock = 0; asked = true; byHand(); full(screen); };
+  const small = () => { if (!screen.classList.contains('hand')) return; drop(); loud = true; snd.setAttribute('aria-pressed', true); paused = false; sync(); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) small(); }); screen.addEventListener('unfull', small);
+  cards.forEach((c, i) => c.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (i !== here) return to(i); if (!EMBED) return note(view, c.href);
+    if (!AUTO && !asked) { asked = true; idle(false); return sync(); }
+    paused = !paused; idle(paused); paused ? ask('pauseVideo') : sync();
+  }));
+
+  /* الحركة: عالكمبيوتر حركة سكرول = فيديو. عالتلفون الإصبع بيحرّك الكاميرا، وأي سحبة حتى لو قصيرة بتودّي للي بعده */
+  let tw = 0, aim = 0, raf = 0, rest = 0, down = false, running = false, hand = null;
+  const jump = y => scrollTo({ top: y, behavior: 'instant' }), halt = () => { cancelAnimationFrame(tw); tw = 0; running = false; };
+  function glide(y, ms, curve = k => 1 - Math.pow(1 - k, 4)) {
+    halt(); if (calm.matches) return jump(y); const a = scrollY, t0 = performance.now();
+    const f = n => { const k = clamp((n - t0) / ms); jump(a + (y - a) * curve(k)); if (k < 1) tw = requestAnimationFrame(f); else halt(); }; tw = requestAnimationFrame(f);
+  }
+  const to = (i, ms = 640) => { aim = clamp(i, 0, N - 1); glide(scrollY + home() + aim * step, ms); }, at = () => tw && !running ? aim : Math.round(pos);
+  // تخطّى: الكروت الباقية بتتقلّب بسرعة ورا بعض، وبتطلع عالقسم اللي بعده (أو اللي قبله إذا الزائر طالع لفوق)
+  skip.onclick = () => {
+    const up = dir < 0, y = scrollY + (up ? section.getBoundingClientRect().top - innerHeight * .55 : section.nextElementSibling.getBoundingClientRect().top), left = up ? pos : N - 1 - pos;
+    glide(y, 900 + 85 * left, k => k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2); running = true;
+  };
+  const settle = () => { clearTimeout(rest); rest = setTimeout(() => { if (tw || down || !pinned()) return; const i = Math.round(pos); if (Math.abs(home() + i * step) > 2) to(i, 420); }, 170); };
+  addEventListener('scroll', () => { raf = raf || requestAnimationFrame(() => { raf = 0; draw(); }); dock(); settle(); }, { passive: true });
+  wheelSteps(section, { on: () => true, pinned, total: N, at, to, gap: 420, side });
+  addEventListener('wheel', () => { if (running && !pinned()) halt(); }, { passive: true });
+  // عالتلفون: سحبة قوية من فوق بتوقف عند أول فيديو، ومن تحت عند آخر فيديو. بس كبسات القائمة بتمر عادي
+  let zone = -1, menu = false;
+  const edge = () => home() > 1 ? -1 : pinned() ? 0 : 1;
+  function dock() {
+    const now = edge(), from = zone; if (now) { zone = now; return; } if (!from || down || tw || menu || mouse.matches) return;
+    zone = 0; root.classList.add('hold'); to(from < 0 ? 0 : N - 1, 420); setTimeout(() => root.classList.remove('hold'), 160);
+  }
+  addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) menu = true; }, true);
+  addEventListener('touchstart', () => { down = true; menu = false; halt(); }, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => { down = e.touches.length > 0; dock(); settle(); }, { passive: true });
+  view.addEventListener('touchstart', e => { const t = e.touches[0]; hand = e.touches.length > 1 || !pinned() ? null : { x: t.clientX, y: t.clientY, at: scrollY, i: Math.round(pos), go: 0, on: false }; }, { passive: true });
+  view.addEventListener('touchmove', e => {
+    if (!hand || e.touches.length > 1) return; const dx = e.touches[0].clientX - hand.x, dy = e.touches[0].clientY - hand.y;
+    if (!hand.on) { if (Math.hypot(dx, dy) < 5) return; hand.flat = Math.abs(dx) > Math.abs(dy); const n = hand.i + (hand.flat ? Math.sign(dx) * side() : -Math.sign(dy)); if (!e.cancelable || n < 0 || n >= N) return hand = null; hand.on = true; }
+    e.preventDefault(); hand.go = hand.flat ? dx * side() / cw * step : -dy; jump(hand.at + clamp(hand.go, -step, step));
+  }, { passive: false });
+  for (const t of ['touchend', 'touchcancel']) view.addEventListener(t, () => { if (hand && hand.on) to(hand.i + (Math.abs(hand.go) > 26 ? Math.sign(hand.go) : 0), 460); hand = null; }, { passive: true });
+  addEventListener('keydown', e => { const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key], n = at() + d; if (!d || !pinned() || root.matches('.reading,.fulling') || $('dialog[open]') || n < 0 || n >= N) return; e.preventDefault(); to(n); });
+  let rw = 0; addEventListener('resize', () => { if (innerWidth !== rw || mouse.matches) { rw = innerWidth; fit(); } }); rw = innerWidth; fit(); refreshReel();
 })();
 
 /* ───────── صالة العرض ───────── */
@@ -390,26 +486,7 @@ once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
     if (!scrolly()) return go(i);
     scrollTo({ top: scrollY + home() + (i + .5) / TOTAL * (section.offsetHeight - innerHeight), behavior: 'smooth' });
   }
-  /* حركة وحدة = خطوة وحدة. تاتش باد الماك بيضل يبعث سكرول ثانية كاملة بعد ما ترفع إيدك،
-     فالحركة الجديدة بنعرفها يا إما بعد سكون، يا إما لما الدفعة تقوى فجأة. */
-  let mood = '', busy = 0, last = 0, force = 0, fresh = true, free;
-  addEventListener('wheel', e => {
-    const now = performance.now(), d = Math.abs(e.deltaY); fresh = now - last > 160 ? 'quiet' : d > force * 1.5 + 12 ? 'push' : ''; last = now; force = d;
-  }, { passive: true, capture: true });
-  section.addEventListener('wheel', e => {
-    if (!scrolly() || e.ctrlKey || !e.deltaY) return;
-    if (!pinned()) { mood = ''; return; }
-    const now = performance.now(), dir = Math.sign(e.deltaY);
-    if (!mood && fresh !== 'quiet') { mood = 'hold'; busy = now + 450; to(dir > 0 ? 0 : TOTAL - 1); }       // داخل بسرعة: وقّف عند أول درجة
-    else if (!mood || (now > busy && fresh)) {
-      const n = active + dir;
-      if (n < 0 || n >= TOTAL) mood = 'out'; else { mood = 'hold'; busy = now + 600; to(n); }
-    }
-    if (mood !== 'hold') return;
-    if (e.cancelable) e.preventDefault(); else root.classList.add('hold');     // كروم ما بيسمح نوقف سكرول بلّش قبل القسم إلا هيك
-    clearTimeout(free); free = setTimeout(() => root.classList.remove('hold'), 180);
-  }, { passive: false });
-  addEventListener('scroll', () => { if (mood && !pinned()) { mood = ''; root.classList.remove('hold'); } }, { passive: true });
+  wheelSteps(section, { on: scrolly, pinned, total: TOTAL, at: () => active, to, gap: 600 });
   let aim = null, tired;                                          // كبستين ورا بعض بسرعة = خطوتين
   const by = d => { const n = (aim === null ? active : aim) + d; if (n < 0 || n >= TOTAL) return lamp(d, 260); lamp(d, 3000); aim = n; clearTimeout(tired); tired = setTimeout(() => { aim = null; }, 900); to(n); };
   up.onclick = () => by(1); down.onclick = () => by(-1);

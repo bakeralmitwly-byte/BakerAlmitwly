@@ -201,6 +201,8 @@ html:not(.can-refract) .shot .pane{-webkit-backdrop-filter:none;backdrop-filter:
 .shot+.shot{transition-delay:.08s}.shot.seen.tilt{transition-delay:0s}
 .plank{height:34px;margin-top:-3px;background:linear-gradient(#8a4a22,#5f2e13 18%,#4a220d);box-shadow:0 -2px 0 rgba(255,214,150,.25) inset,0 26px 40px rgba(0,0,0,.6);position:relative;z-index:1}
 
+@media (max-width:430px){.reel-num{position:static;font-size:.88rem;gap:6px}.reel-keys{margin-inline-start:0}}
+@media (prefers-reduced-motion:reduce){.reel.here .shots{animation:none}}
 /* ───────── مشغّل الفيديو (الفيلم + الريلز) ───────── */
 .player{position:relative;overflow:hidden;border-radius:22px;background:#000;box-shadow:0 30px 60px -24px rgba(0,0,0,.8)}
 .film{grid-column:1/-1;aspect-ratio:16/9}
@@ -211,40 +213,52 @@ html:not(.can-refract) .shot .pane{-webkit-backdrop-filter:none;backdrop-filter:
 .play{position:absolute!important;display:flex;align-items:center;gap:10px;height:62px;padding:0 26px;font-weight:700}
 .play svg{width:22px;height:22px}
 .film .play{inset-inline-start:22px;bottom:22px}
-.stage .play{left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;padding:0;justify-content:center}
-.stage .play svg{width:32px;height:32px;margin-left:3px}
 @media (hover:hover){.play{transition:transform .4s var(--ease)}.poster:hover .play{transform:scale(1.08)}}
 /* زر ملء الشاشة عالبوستر. لما يشتغل الفيديو بيختفي، لأنه مشغّل يوتيوب فيه زره */
 .player .fs{position:absolute;top:16px;inset-inline-end:16px;width:50px;height:50px;z-index:3}
 .player.playing .fs{display:none}
-.player .soon{position:absolute;inset:auto 16px 16px;z-index:4;padding:16px 20px;border-radius:20px;font-size:.98rem;line-height:1.7;--ta:.72}
+.deck .soon{width:fit-content;max-width:min(430px,100% - 32px);margin-inline:auto}.deck .soon,.player .soon{position:absolute;inset:auto 16px 16px;z-index:4;padding:16px 20px;border-radius:20px;font-size:.98rem;line-height:1.7;--ta:.72}
 .soon a{font-weight:700;white-space:nowrap}
 .player.full{position:fixed;inset:0;z-index:300;width:100vw!important;height:100dvh!important;max-width:none;aspect-ratio:auto;border-radius:0}
 .unfull{position:fixed!important;z-index:301;top:calc(14px + env(safe-area-inset-top));inset-inline-end:14px;width:50px;height:50px}
 
 html.fulling,html.reading{overflow:hidden}html.hold{overflow:hidden;scrollbar-gutter:stable}.fulling .bar{display:none}
 
-/* ───────── ريلز: شاشة وحدة، وكل الريلز قدامك بدون سحب ───────── */
-.reels{background:var(--dark);padding-block:clamp(72px,8vw,120px)}
+/* ───────── ريلز: كروت فوق بعض، والسكرول بيقلّبها. الأماكن والقياسات من site.js ───────── */
+.reels{position:relative;background:var(--dark);padding-top:clamp(72px,8vw,120px)}
 .reels .sub{margin:10px 0 clamp(24px,3vw,40px)}
-.theatre{position:relative;--h:min(600px,62svh);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,3.4vw,52px);align-items:start}
-.stage{height:var(--h);aspect-ratio:9/16;border-radius:26px}
-.thumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:calc((var(--h) - 12px)/2*9/16*5 + 48px)}
-.thumb{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#1d100c;transition:transform .45s var(--ease)}
-.thumb img{width:100%;height:100%;object-fit:cover;opacity:.8;transition:opacity .35s}
-.thumb::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:box-shadow .4s,background .4s}
-/* الصورة طلعت عالشاشة، فمكانها بيضل فاضي لحد ما ترجع */
-.thumb.on img,.thumb.away img{opacity:0;transition:none}.thumb.away.on img{opacity:0}
-.thumb.on::after{background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 45%,rgba(255,255,255,.09));box-shadow:inset 0 0 0 1.5px rgba(255,246,228,.55),inset 0 3px 14px rgba(255,255,255,.16)}
-.bars{position:absolute;inset:0;margin:auto;width:26px;height:24px;display:flex;gap:4px;align-items:flex-end;opacity:0;transition:opacity .3s .3s;z-index:1}
-.bars i{flex:1;height:35%;border-radius:2px;background:var(--lamp);transform-origin:bottom}
-.bars i:nth-child(2){height:80%}.bars i:nth-child(3){height:55%}
-.thumb.on .bars{opacity:1}.live .bars i{animation:bars .9s ease-in-out infinite alternate}.live .bars i:nth-child(2){animation-duration:.7s}.live .bars i:nth-child(3){animation-duration:1.1s}
-@keyframes bars{to{transform:scaleY(.4)}}
-.stage.swap .poster{opacity:0}
-.flyer{position:absolute;z-index:5;left:0;top:0;transform-origin:0 0;overflow:hidden;pointer-events:none;will-change:transform;box-shadow:0 40px 70px -20px rgba(0,0,0,.85)}
-.flyer img{width:100%;height:100%;object-fit:cover}
-@media (hover:hover){.thumb:not(.on):hover img{opacity:1}.thumb:not(.on):hover{transform:translateY(-6px) rotate(-1.2deg)}}
+.cards{display:flex;flex-wrap:wrap;gap:12px}.reel{position:relative;display:block;width:180px;overflow:hidden;border-radius:22px;background:#000}
+.deck>.play,.js .reel-num:empty{display:none}
+.js .reel-run{position:relative}
+.js .deck{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden}
+.js .deck .cards{position:absolute;inset:0;display:block;isolation:isolate}
+
+.js .reel{position:absolute;width:auto;border-radius:30px;box-shadow:0 30px 60px -18px rgba(0,0,0,.85);will-change:transform;-webkit-user-drag:none}
+.js .reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reel .shots{position:absolute;inset:0}.reel.here .shots{animation:reelPush 9s linear both}@keyframes reelPush{to{transform:scale(1.07)}}
+.reel .cut{opacity:0}.reel .cut.now{opacity:1}
+.reel .far{position:absolute;inset:0;background:var(--dark);opacity:0}
+.svh{position:absolute;top:0;height:100svh;visibility:hidden}
+/* عالشاشة العريضة العنوان بيوقف جنب الكروت، مش فوقها */
+@media (min-width:901px),(orientation:landscape){
+  .js .reels{display:grid;grid-template-columns:minmax(0,1fr);padding-top:0;scroll-margin-top:-92px}.js .reel-run,.js .reels-head{grid-area:1/1}
+  .js .reels-head{position:sticky;top:0;width:auto;max-width:none;margin:0;height:100vh;height:100lvh;padding:0 clamp(28px,5vw,84px) calc(100lvh - 100svh);display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+  .reels-head>*{max-width:min(25vw,340px)}.reels .sub{margin-bottom:0}
+}
+.deck.low .reel-num{display:none}
+/* مشغّل واحد لكل الفيديوهات: بيبين فوق الكرت بس يبلّش الفيديو، واللمس بيمر من خلاله للكرت */
+.screen{position:absolute!important;z-index:2;opacity:0;pointer-events:none;box-shadow:none;transition:opacity .18s}
+.screen.on{opacity:1;transition-duration:.45s}.screen.hand{pointer-events:auto;opacity:1}
+.screen.full{inset:0!important;opacity:1;pointer-events:auto}
+.screen .done{position:absolute;z-index:1;inset:auto 14px 12px;height:3px;border-radius:9px;background:linear-gradient(#fff,#fff) no-repeat left/calc(var(--p,0)*100%) 100% rgba(255,255,255,.3)}[dir=rtl] .screen .done{background-position:right}.screen:is(.hand,.full) .done{display:none}
+.deck>.play{z-index:3;width:76px;height:76px;margin:-38px 0 0 -38px;padding:0;justify-content:center;pointer-events:none}.deck.idle>.play{display:flex}.deck>.play svg{width:29px;height:29px;margin-left:3px}
+.reel-bar{display:none}
+.deck .soon{bottom:150px!important}.js .reel-bar{position:absolute;z-index:4;inset-inline:clamp(16px,3vw,44px);bottom:calc(100lvh - 100dvh + 28px);height:50px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.reel-bar button{pointer-events:auto}
+.reel-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:.95rem;pointer-events:none}.reel-num b{font:600 1.35rem/1 var(--display)}.reel-num span{opacity:.72}
+.skip{display:flex;align-items:center;gap:9px;height:50px;padding:0 20px;font-weight:700;font-size:.98rem;opacity:0;visibility:hidden;translate:0 14px;transition:opacity .4s,translate .5s var(--ease),visibility .4s}.skip svg{width:20px;height:20px;transition:transform .4s var(--ease)}.skip.up svg{transform:rotate(180deg)}
+.moved .skip{opacity:1;visibility:visible;translate:none}
+.reel-keys{display:flex;gap:8px;margin-inline-start:auto}.reel-keys button{display:grid;place-items:center;width:50px;height:50px}.reel-keys svg{width:23px;height:23px}
+.snd .on,.snd[aria-pressed=true] .off{display:none}.snd[aria-pressed=true] .on{display:inline}
 
 /* ───────── خلف الكاميرا ───────── */
 .lens{background:#16223d;padding-block:clamp(72px,9vw,140px);overflow:clip}
@@ -400,9 +414,6 @@ html.fulling,html.reading{overflow:hidden}html.hold{overflow:hidden;scrollbar-gu
 @media (max-width:900px){
   .spread-in,.book:nth-child(even) .spread-in{grid-template-columns:minmax(0,1fr)}
   .book:nth-child(even) .story{order:0}
-  .theatre{grid-template-columns:minmax(0,1fr);justify-items:center;gap:26px}
-  .theatre{--h:min(520px,56svh)}
-  .thumbs{max-width:560px;width:100%;gap:8px}.thumb{border-radius:10px}
   .lens-grid{grid-template:"t" "p" "s" / minmax(0,1fr);gap:30px}
   .ba{width:min(100%,360px);margin-inline:auto}
   .slabs{margin:14px auto 0;width:100%}
@@ -422,6 +433,7 @@ html.fulling,html.reading{overflow:hidden}html.hold{overflow:hidden;scrollbar-gu
   /* على الموبايل التنقل بينزل لتحت، زي تطبيقات iOS */
   .end .dock,[dir=ltr] .end .dock{bottom:calc(74px + env(safe-area-inset-bottom))}
   .end-photo{width:118%;left:8%}      /* الكاميرا كاملة على الشمال، والقميص بيطلع برا الشاشة من اليمين */
+  .js .reel-bar{bottom:calc(100lvh - 100dvh + 74px + env(safe-area-inset-bottom));height:46px}.skip{height:46px;padding:0 16px}.reel-keys button{width:46px;height:46px}
   .stairs-pin{padding-bottom:44px}.end-text{padding-top:48px}
   .bar .tabs{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));height:50px;padding:4px}.bead{top:4px;bottom:4px}
   .tabs a{padding:0 clamp(9px,3.1vw,15px);font-size:clamp(.82rem,3.5vw,.92rem)}
