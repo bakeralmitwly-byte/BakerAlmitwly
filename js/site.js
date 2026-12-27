@@ -48,16 +48,17 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
   v.muted = v.defaultMuted = true;
   let onScreen = true;
   const play = () => { const p = v.play(); if (p) p.catch(() => ['touchstart', 'click', 'scroll'].forEach(e => addEventListener(e, () => v.play().catch(() => {}), { once: true, passive: true }))); };
-  v.src = v.dataset.src; play();
+  if (!v.src && !v.dataset.skip) v.src = v.dataset.src; if (v.src) play();        // المصدر بينختار بـ index.html عشان التنزيل يبلّش بكير
 
   const name = $('.topbar-name'), landed = () => { name.classList.remove('gulp'); void name.offsetWidth; name.classList.add('gulp'); };
-  heroGlass = Glass.hero({ hero, video: v, poster: v.poster, title, landed });
+  const wrap = $('.shelf .wrap');
+  heroGlass = Glass.hero({ hero, video: v, poster: v.poster, title, landed, lost: () => { heroGlass = null; onScroll(); } });
   if (heroGlass) heroGlass.run(true);
 
   // نفس دخلة الكبسة بس بـ CSS، للي ما عنده WebGL أو فاتح الملف من جهازه
   let at = 0;
   const shrink = p => {
-    if (at < .93 && p >= .93) landed(); at = p; root.classList.toggle('turning', p > 0); root.style.setProperty('--fx', p);
+    if (at < .93 && p >= .93) landed(); at = p; root.classList.toggle('turning', p > 0); wrap.style.setProperty('--fx', p);
     if (!p) { hero.style.transform = hero.style.clipPath = hero.style.opacity = ''; return; }
     const W = hero.offsetWidth / 2, H = hero.offsetHeight / 2, b = name.getBoundingClientRect(), bw = b.width / 2, bh = b.height / 2, z = Math.pow(p * p * (3 - 2 * p), 1.15);
     const w = W * Math.pow(bw / W, z), h = H * Math.pow(bh / H, z), k = Math.max(w / W, h / H), x = (b.left + bw - W) * (W - w) / (W - bw), y = (b.top + bh - H) * (H - h) / (H - bh);
@@ -95,7 +96,8 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
 
   // بدون WebGL (مثلا لما تفتح الملف من جهازك): العدسة نفسها بس بـ CSS، وبنفس الجولة
   const lens = $('.hero-lens');
-  if (!heroGlass && Glass.refractsInCSS) {
+  if (!heroGlass && Glass.refractsInCSS && !root.classList.contains('lite')) {
+    root.classList.add('css-lens');        // الفقاعة بتبين بس لما في مين يحركها
     let x = 0, y = 0, tx = 0, ty = 0, held = 0, ph = calm.matches ? 0 : 1, was = 0;
     hero.addEventListener('pointermove', e => { if (e.target.closest('a')) return; tx = e.clientX; ty = e.clientY; held = performance.now() + 900; }, { passive: true });
     (function tick(now) {
@@ -321,8 +323,8 @@ once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
   const mix = (a, b, k) => a + (b - a) * k;
 
   /* اللقطات بتنزل بس يقرب الزائر من القسم: أول إشي الحركة، وبعدها نسخة أوضح لكل درجة لما يوقف عليها */
-  // كل اللقطات بملف واحد (js/stairs.js)، وبينزل بس لما الزائر يقرّب من القسم
-  let packed; const pack = () => packed = packed || new Promise(ok => { const k = document.createElement('script'); k.src = 'js/stairs.js'; k.onload = ok; document.head.append(k); });
+  // كل اللقطات بملف واحد، وبينزل بس لما الزائر يقرّب من القسم. الشاشات اللمس بتاخذ نسخة أصغر (js/stairs-phone.js) عشان ذاكرة التلفون
+  const FILM = mouse.matches ? 'js/stairs.js' : 'js/stairs-phone.js'; let packed; const pack = () => packed = packed || new Promise(ok => { const k = document.createElement('script'); k.src = FILM; k.onload = ok; document.head.append(k); });
   const load = (list, d, n, then) => { if (list[n]) return then && then(); const i = new Image(); i.onload = () => { list[n] = i; wake(); then && then(); }; i.onerror = () => then && then(); pack().then(() => { i.src = 'data:image/webp;base64,' + STAIRS[d + String(n).padStart(3, '0')]; }); };
   const at = i => INTRO + i * PER, still = i => { for (const k of [i, i + 1, i - 1]) if (k >= 0 && k < TOTAL) load(sharp, 'r', k); };
   once(section, () => { let n = 0; const next = () => { if (n <= LAST) load(film, '', n++, next); }; for (let k = 0; k < 6; k++) next(); }, 0, '160% 0px');

@@ -90,14 +90,17 @@
     }
 
     const ro = refractsInCSS && 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => fit(e.target))) : null;
-    return { add(node) { if (ro) ro.observe(node); }, scan(scope) { (scope || document).querySelectorAll('.glass').forEach(n => this.add(n)); } };
+    return { add(node) { if (ro) ro.observe(node); near.observe(node); }, scan(scope) { (scope || document).querySelectorAll('.glass').forEach(n => this.add(n)); } };
   })();
 
   /* اتجاه الضوء بيلحق الماوس، وعالموبايل بيلحق السكرول */
-  const light = { x: -.6, y: -.8 };
+  const light = { x: -.6, y: -.8 }, lamps = new Set(); let lit = null;
+  // الضو بينكتب بس على الزجاج اللي مبين بالشاشة. كتابته على الصفحة كلها كانت بتقطّع السكرول عالتلفون
+  const near = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return lamps.delete(e.target); lamps.add(e.target); if (lit !== null) e.target.style.setProperty('--la', lit + 'deg'); }));
   function setLight(x, y) {
     const l = Math.hypot(x, y) || 1; light.x = x / l; light.y = y / l;
-    root.style.setProperty('--la', (Math.atan2(light.x, -light.y) * 180 / Math.PI + 180).toFixed(1) + 'deg');
+    const a = Math.round(Math.atan2(light.x, -light.y) * 180 / Math.PI + 180);
+    if (lit !== null && Math.abs(a - lit) < 2) return; lit = a; lamps.forEach(n => n.style.setProperty('--la', a + 'deg'));
   }
   setLight(-.6, -.8);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') setLight(e.clientX / innerWidth - .5, e.clientY / innerHeight - .9); }, { passive: true });
@@ -142,11 +145,30 @@
     x.putImageData(out, 0, 0);
   }
 
+  /* ───────────── دقة الرسم حسب الجهاز ─────────────
+     كل جهاز ببلّش بأعلى دقة (levels[0]). إذا الرسم بطّأ الشاشة بننزل درجة، وإذا النزول ما فرق (مثلا وضع توفير البطارية) بنرجع زي ما كنا.
+     النتيجة بتنحفظ لباقي الزيارة. لتثبيت الدقة: data-quality="2" على القسم. */
+  function Pace(name, levels, fixed, set, hopeless) {
+    const key = 'q-' + name; let i = 0, n = 0, sum = 0, was = 0, before = 0, done = !!fixed;
+    const keep = v => { done = true; try { sessionStorage.setItem(key, v); } catch (e) {} };
+    try { const s = sessionStorage.getItem(key); if (!fixed && s !== null) { i = Math.min(levels.length - 1, +s || 0); done = true; } } catch (e) {}
+    return { get level() { return +fixed || levels[i]; }, tick(now) {
+      if (done) return; const dt = now - was; was = now; if (dt <= 0 || dt > 500) return;
+      if (++n <= 8) return; sum += dt; if (n < 40 && sum < 1200) return;
+      const avg = sum / (n - 8); n = sum = 0;
+      if (before && avg > before * .9) { i--; keep(i); return set(levels[i]); }
+      if (avg <= 24) return keep(i);
+      if (i === levels.length - 1) { keep(i); if (avg > 60 && hopeless) hopeless(); return; }
+      before = avg; set(levels[++i]);
+    } };
+  }
+
   /* ───────────── 2) زجاج الهيرو ───────────── */
   const VERT = `#version 300 es
   in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
 
-  const FRAG = `#version 300 es
+  /* المشهد لحاله (SCENE) بينرسم على الشاشة كلها، وحساب الانكسار (FRAG) بس حوالين الزجاج */
+  const SCENE = `#version 300 es
   precision highp float;
   uniform vec2 R, VS, LD; uniform float D, WIPE, WDIR, LAB, SM;
   uniform sampler2D V, X;
@@ -166,7 +188,10 @@
     return mix(c, vec3(1.,.985,.955), a);
   }
   /* وقت الانتقال للرف، النص والأزرار بيصيروا جزء من الصورة */
-  vec4 ink(vec3 c, vec2 p){ return vec4(mix(c, vec3(1.,.985,.955), LAB*texture(X, p/R).g), 1.); }
+  vec4 ink(vec3 c, vec2 p){ return vec4(LAB > 0. ? mix(c, vec3(1.,.985,.955), LAB*textureLod(X, p/R, 0.).g) : c, 1.); }`;
+  const BASE = SCENE + `
+  void main(){ vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y); o = ink(scene(p, 0.), p); }`;
+  const FRAG = SCENE + `
   vec3 frosted(vec2 p){
     float k = 5.*D;
     return (scene(p,2.6)*2. + scene(p+vec2(k,k*.4),2.6) + scene(p+vec2(-k*.4,k),2.6) + scene(p+vec2(-k,-k*.4),2.6) + scene(p+vec2(k*.4,-k),2.6))/6.;
@@ -182,7 +207,7 @@
   void main(){
     vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y);
     float d = field(p);
-    vec3 outer = scene(p, 0.);
+    vec3 outer = d > -1.5*D ? scene(p, 0.) : vec3(0.);
     if(d > -1.) outer *= 1. - .34*exp(-max(field(p-vec2(0.,7.*D)),0.)/(15.*D));
     if(d > 1.){ o = ink(outer, p); return; }
 
@@ -198,11 +223,15 @@
     vec2 off = r.xy/max(-r.z,.2)*(h*depth+depth*.6);
     vec2 q = mix(p, L.xy+(p-L.xy)*.66, w*h);                      // العدسة بتكبّر
 
-    vec3 clear = vec3(scene(q+off*.94,1.).r, scene(q+off,1.).g, scene(q+off*1.06,1.).b);
-    vec3 frost = frosted(p+off);
-    float lum = dot(frost, vec3(.299,.587,.114));
-    frost = mix(vec3(lum), frost, 1.35)*mix(.78,.5,smoothstep(.35,.9,lum))+.045;
-    vec3 c = mix(frost, clear*1.06+.015, smoothstep(.35,.75,w));
+    float drops = smoothstep(.35,.75,w); vec3 c = vec3(0.);       // كل بكسل بيحسب بس نوع الزجاج اللي هو فيه
+    if(drops < 1.){
+      vec3 frost = frosted(p+off); float lum = dot(frost, vec3(.299,.587,.114));
+      c = mix(vec3(lum), frost, 1.35)*mix(.78,.5,smoothstep(.35,.9,lum))+.045;
+    }
+    if(drops > 0.){
+      vec3 clear = vec3(scene(q+off*.94,1.).r, scene(q+off,1.).g, scene(q+off*1.06,1.).b);
+      c = mix(c, clear*1.06+.015, drops);
+    }
 
     float li = dot(g, normalize(LD));
     float rim = smoothstep(2.3*D, .3*D, abs(d+1.4*D));
@@ -248,33 +277,37 @@
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     // المتصفح بيمنع قراءة الفيديو كـ texture لما تفتح الملف من جهازك مباشرة
     if (location.protocol === 'file:') return null;
+    try { if (sessionStorage.getItem('q-plain')) { root.classList.add('lite'); return null; } } catch (e) {}      // الجهاز ما قدر عليها المرة الماضية
     const cv = document.createElement('canvas'); cv.className = 'hero-gl'; cv.setAttribute('aria-hidden', 'true');
     const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
     if (!gl) return null;
 
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
-    const pr = gl.createProgram(), px = gl.createProgram();
+    const pr = gl.createProgram(), px = gl.createProgram(), pb = gl.createProgram();
     const link = (g, frag) => { gl.attachShader(g, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(g, sh(gl.FRAGMENT_SHADER, frag)); gl.bindAttribLocation(g, 0, 'a'); gl.linkProgram(g); if (!gl.getProgramParameter(g, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(g)); };
-    try { link(pr, FRAG); link(px, PILL); } catch (err) { console.warn('glass:', err.message); return null; }
+    try { link(pr, FRAG); link(px, PILL); link(pb, BASE); } catch (err) { console.warn('glass:', err.message); return null; }
     const F = {}; ['P', 'R', 'T', 'D', 'B'].forEach(k => F[k] = gl.getUniformLocation(px, k)); gl.useProgram(px); gl.uniform1i(F.P, 2);
     const brand = document.querySelector('.topbar-name');
     gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ['R', 'VS', 'LD', 'D', 'WIPE', 'WDIR', 'LAB', 'SM', 'V', 'X', 'S', 'SR', 'N', 'L'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+    const U = {}, UB = {}; ['R', 'VS', 'LD', 'D', 'WIPE', 'WDIR', 'LAB', 'SM', 'V', 'X', 'S', 'SR', 'N', 'L'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); UB[k] = gl.getUniformLocation(pb, k); });
+    gl.useProgram(pb); gl.uniform1i(UB.V, 0); gl.uniform1i(UB.X, 1); gl.useProgram(pr);
     const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; };
     tex(0); tex(1); gl.uniform1i(U.V, 0); gl.uniform1i(U.X, 1);
-    const sheet = tex(2), fbo = gl.createFramebuffer(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const sheet = tex(2), fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sheet, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
    gl.useProgram(pr);
     video.after(cv);
 
     let W = 0, H = 0, D = 1, src = [16, 9], dead = false, running = false, raf = 0, shapes = [], fresh = false, last = 0;
     const lens = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, base: 90, held: 0, ph: -1 };
+    const touch = matchMedia('(hover: none)').matches, wrap = document.querySelector('.shelf .wrap'); let fx = null, beat = 0;
+    const pace = Pace('hero', touch ? [2, 1.5, 1.2] : [2, 1.5, 1.1], hero.dataset.quality, () => resize(), () => { try { sessionStorage.setItem('q-plain', 1); } catch (e) {} root.classList.add('lite'); fail(); });
     let intro = 0;    // 0 مخفي → 1 ظاهر
     let turn = 0, shown = 0;    // الانتقال للرف: وين السكرول، ووين واصل فعليا
 
@@ -283,7 +316,7 @@
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D); src = [w, h]; }
       catch (err) { fail(); }
     }
-    function fail() { dead = true; running = false; cv.remove(); root.classList.remove('gl'); }
+    function fail() { dead = true; running = false; cv.remove(); root.classList.remove('gl', 'turning'); document.querySelectorAll('.in-gl').forEach(n => n.classList.remove('in-gl')); opts.lost && opts.lost(); }
 
     /* الاسم بينرسم جوا المشهد عشان العدسة تقدر تكسره، والـ h1 بيضل موجود للقراءة والبحث */
     // مكان الكلام بالصفحة وقت ما انرسم. إذا تحرك (شريط ترجمة، خط حمّل متأخر، خط التلفون مكبّر) بينرسم من جديد بنفس اللحظة
@@ -313,9 +346,9 @@ write(x, el, base);
 
     function resize() {
       const r = hero.getBoundingClientRect(); W = r.width; H = r.height;
-      D = Math.min(devicePixelRatio || 1, 2, Math.sqrt(4.2e6 / (W * H)));
+      D = Math.min(devicePixelRatio || 1, pace.level, Math.sqrt(4.2e6 / (W * H)));
       cv.width = Math.round(W * D); cv.height = Math.round(H * D); gl.viewport(0, 0, cv.width, cv.height);
-      gl.activeTexture(gl.TEXTURE2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       lens.base = Math.max(30, Math.min(W * .036, H * .06, 50));
       if (!lens.x) { lens.x = lens.tx = W * .5; lens.y = lens.ty = H * .4; }
       drawTitle(); wake();
@@ -333,6 +366,8 @@ write(x, el, base);
 
     function frame(now) {
       raf = 0; if (dead || !running) return;
+      if (intro > .15 && shown < .0005) { pace.tick(now); if (dead) return; }
+      if (touch && turn === shown && now - beat < 30) return wake(); beat = now;      // الفيديو 30 لقطة بالثانية، فالتلفون ما بيرسم أكثر
       const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
       if (video.readyState >= 2 && video.videoWidth && (fresh || !video.requestVideoFrameCallback)) { fresh = false; upload(video, video.videoWidth, video.videoHeight); if (dead) return; }
 
@@ -359,22 +394,35 @@ write(x, el, base);
       const goal = turn, was = shown; shown += (goal - shown) * (still.matches ? 1 : 1 - Math.exp(-dt * 13)); if (Math.abs(goal - shown) < .0006) shown = goal;
       if ((shown > .0005) !== (was > .0005) || !cv.dataset.ok) { cv.dataset.ok = 1; root.classList.toggle('turning', shown > .0005); }
       collect();
-      const live = shown > .0005; root.style.setProperty('--fx', live ? shown.toFixed(4) : 0);
+      const live = shown > .0005, v = live ? shown.toFixed(4) : '0'; if (v !== fx && wrap) { fx = v; wrap.style.setProperty('--fx', v); }
       if (was < .93 && shown >= .93) opts.landed && opts.landed();
-      gl.useProgram(pr); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      const S = new Float32Array(32), SR = new Float32Array(8);
-      shapes.forEach((s, i) => { for (let j = 0; j < 4; j++) S[i * 4 + j] = s[j] * D; SR[i] = s[4] * D; });
-      gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.VS, src[0], src[1]); gl.uniform2f(U.LD, light.x, light.y); gl.uniform1f(U.D, D);
-      gl.uniform1f(U.WIPE, wipe * D); gl.uniform1f(U.WDIR, rtl ? 1 : -1); gl.uniform1f(U.LAB, shown > .0005 ? 1 : 0); gl.uniform1f(U.SM, W > 900 ? 0 : 1);
-      gl.uniform4fv(U.S, S); gl.uniform1fv(U.SR, SR); gl.uniform1i(U.N, shapes.length);
-      gl.uniform3f(U.L, lens.x * D, lens.y * D, lens.r * D);
-      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, sheet);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, live ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (live) gl.generateMipmap(gl.TEXTURE_2D);
+      // 1) الصورة كاملة: على الشاشة مباشرة، إلا وقت الانتقال للرف
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, live ? fbo : null);
+      [[pb, UB], [pr, U]].forEach(([g, u]) => {
+        gl.useProgram(g); gl.uniform2f(u.R, cv.width, cv.height); gl.uniform2f(u.VS, src[0], src[1]); gl.uniform1f(u.D, D);
+        gl.uniform1f(u.WIPE, wipe * D); gl.uniform1f(u.WDIR, rtl ? 1 : -1); gl.uniform1f(u.LAB, live ? 1 : 0); gl.uniform1f(u.SM, W > 900 ? 0 : 1);
+        if (g === pb) gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
+      // 2) الزجاج: مستطيل حوالين كل قطعة (مع ظلها)، والقطع القريبة من بعض بينجمعوا بمستطيل واحد عشان يضلوا يندمجوا
+      gl.uniform2f(U.LD, light.x, light.y); gl.uniform3f(U.L, lens.x * D, lens.y * D, lens.r * D);
+      const M = 58, areas = shapes.map(s => ({ a: s[0] - s[2] - M, b: s[1] - s[3] - M, c: s[0] + s[2] + M, d: s[1] + s[3] + M + 7, in: [s] }));
+      if (lens.r > .5) areas.push({ a: lens.x - lens.r - M, b: lens.y - lens.r - M, c: lens.x + lens.r + M, d: lens.y + lens.r + M + 7, in: [] });
+      for (let i = 0; i < areas.length; i++) for (let j = i + 1; j < areas.length; j++) { const p = areas[i], q = areas[j];
+        if (p.a < q.c && q.a < p.c && p.b < q.d && q.b < p.d) { areas[i] = { a: Math.min(p.a, q.a), b: Math.min(p.b, q.b), c: Math.max(p.c, q.c), d: Math.max(p.d, q.d), in: p.in.concat(q.in) }; areas.splice(j, 1); i = -1; break; } }
+      gl.enable(gl.SCISSOR_TEST);
+      areas.forEach(z => {
+        const x0 = Math.max(0, Math.floor(z.a * D)), y0 = Math.max(0, Math.floor(z.b * D)), x1 = Math.min(cv.width, Math.ceil(z.c * D)), y1 = Math.min(cv.height, Math.ceil(z.d * D)); if (x1 <= x0 || y1 <= y0) return;
+        const S = new Float32Array(32), SR = new Float32Array(8); z.in.forEach((s, i) => { for (let j = 0; j < 4; j++) S[i * 4 + j] = s[j] * D; SR[i] = s[4] * D; });
+        gl.uniform4fv(U.S, S); gl.uniform1fv(U.SR, SR); gl.uniform1i(U.N, z.in.length); gl.scissor(x0, cv.height - y1, x1 - x0, y1 - y0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
+      gl.disable(gl.SCISSOR_TEST);
+      if (!live) return wake();
+      gl.bindTexture(gl.TEXTURE_2D, sheet); gl.generateMipmap(gl.TEXTURE_2D);
       const n = brand.getBoundingClientRect();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(px); gl.uniform2f(F.R, cv.width, cv.height); gl.uniform1f(F.T, live ? shown : 0); gl.uniform1f(F.D, D);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(px); gl.uniform2f(F.R, cv.width, cv.height); gl.uniform1f(F.T, shown); gl.uniform1f(F.D, D);
       gl.uniform4f(F.B, (n.left - hb.left + n.width / 2) * D, (n.top - hb.top + n.height / 2) * D, n.width / 2 * D, n.height / 2 * D);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      raf = requestAnimationFrame(frame);
+      wake();        // مش requestAnimationFrame مباشرة: ممكن resize يكون طلبها قبل، وساعتها بينرسم المشهد مرتين
     }
     function wake() { if (!dead && running && !raf) raf = requestAnimationFrame(frame); }
 
@@ -404,7 +452,7 @@ write(x, el, base);
     return {
       run(on) { if (dead) return; running = on; if (on) { last = performance.now(); wake(); } else { document.querySelectorAll('.in-gl').forEach(n => n.classList.remove('in-gl')); } },
       retitle: redraw,
-      turn(v) { turn = v; wake(); }, get shown() { return shown; }
+      turn(v) { turn = v; wake(); }, get shown() { return shown; }, get dead() { return dead; }
     };
   }
 
@@ -418,5 +466,5 @@ write(x, el, base);
     return { x: (near + far) / 2 + (near - far) / 2 * c, y: Math.max(m + 60, cy + ay * Math.sin(2 * ph)), at: x => Math.acos(Math.max(-1, Math.min(1, (x - (near + far) / 2) / ((near - far) / 2)))) };
   }
 
-  window.Glass = { css: GlassCSS, hero: GlassHero, slab: GlassSlab, roam, ROAM, refractsInCSS };
+  window.Glass = { Pace, css: GlassCSS, hero: GlassHero, slab: GlassSlab, roam, ROAM, refractsInCSS };
 })();

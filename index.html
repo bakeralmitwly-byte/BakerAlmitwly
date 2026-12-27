@@ -18,7 +18,7 @@
 <link rel="preload" as="image" href="Images/hero-poster.jpg" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="fonts/plexarabic-600.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/almarai-400.woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=12">
+<link rel="stylesheet" href="css/site.css?v=13">
 <link rel="stylesheet" href="css/charter.css">
 <noscript><style>.ck{display:none!important}.spread{grid-template-rows:1fr!important;visibility:visible!important}</style></noscript>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9EQV1PLKMN"></script>
@@ -50,7 +50,9 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
 <div class="hero-track"><section class="hero" id="top" data-tone="dark">
   <div class="hero-media">
     <video id="heroVideo" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"
-      poster="Images/hero-poster.jpg" data-src="Images/hero.mp4"></video>
+      poster="Images/hero-poster.jpg" data-src="Images/hero-web.mp4" data-phone="Images/hero-phone.mp4"></video>
+    <!-- التلفون بياخذ نسخة فيها بس نص الصورة اللي بيبين عليه، والنت الضعيف أو توفير البيانات بيضل على البوستر -->
+    <script>(function(v){var c=navigator.connection||{};if(c.saveData||/2g|3g/.test(c.effectiveType||''))return v.dataset.skip=1;v.src=matchMedia('(max-width:640px) and (max-aspect-ratio:2/3)').matches?v.dataset.phone:v.dataset.src;v.preload='auto'})(document.getElementById('heroVideo'))</script>
     <div class="hero-shade"></div>
   </div>
   <div class="hero-copy">
@@ -95,8 +97,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <dl><div><dt data-i18n="p01-mk1">الدور</dt><dd data-i18n="p01-mv1">سيناريو وإخراج</dd></div><div><dt data-i18n="p01-mk2">المسابقة</dt><dd data-i18n="p01-mv2">وميض للأفلام القصيرة</dd></div><div><dt data-i18n="p01-mk3">الإنجاز</dt><dd data-i18n="p01-mv3">الأول أردنيا، الثاني عربيا</dd></div></dl>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/exec-bts1.webp"><img src="Images/exec-bts1.webp" alt="كواليس غدا الإعدام 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/exec-bts2.webp"><img src="Images/exec-bts2.webp" alt="كواليس غدا الإعدام 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/exec-bts1.webp"><img src="Images/exec-bts1.webp" alt="كواليس غدا الإعدام 1" width="1366" height="768" srcset="Images/s/exec-bts1.webp 900w, Images/exec-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/exec-bts2.webp"><img src="Images/exec-bts2.webp" alt="كواليس غدا الإعدام 2" width="1366" height="768" srcset="Images/s/exec-bts2.webp 900w, Images/exec-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -115,8 +117,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <div class="logos"><img class="logo" src="Images/logo-sijal.webp" alt="عيار" loading="lazy"><img class="logo" src="Images/logo-qawafil.webp" alt="قوافل" loading="lazy"><img class="logo" src="Images/logo-mulham.webp" alt="ملهم" loading="lazy"></div>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/hasana-bts1.webp"><img src="Images/hasana-bts1.webp" alt="كواليس حسنة للإنتاج 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/hasana-bts2.webp"><img src="Images/hasana-bts2.webp" alt="كواليس حسنة للإنتاج 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/hasana-bts1.webp"><img src="Images/hasana-bts1.webp" alt="كواليس حسنة للإنتاج 1" width="1366" height="768" srcset="Images/s/hasana-bts1.webp 900w, Images/hasana-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/hasana-bts2.webp"><img src="Images/hasana-bts2.webp" alt="كواليس حسنة للإنتاج 2" width="1366" height="768" srcset="Images/s/hasana-bts2.webp 900w, Images/hasana-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -136,8 +138,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <div class="logos"><img class="logo" src="Images/logo-icdl.webp" alt="ICDL" loading="lazy"></div>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/specto-bts1.webp"><img src="Images/specto-bts1.webp" alt="كواليس Specto 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/specto-bts2.webp"><img src="Images/specto-bts2.webp" alt="كواليس Specto 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/specto-bts1.webp"><img src="Images/specto-bts1.webp" alt="كواليس Specto 1" width="1366" height="768" srcset="Images/s/specto-bts1.webp 900w, Images/specto-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/specto-bts2.webp"><img src="Images/specto-bts2.webp" alt="كواليس Specto 2" width="1366" height="768" srcset="Images/s/specto-bts2.webp 900w, Images/specto-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -156,8 +158,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <div class="logos"><img class="logo" src="Images/logo-albadeel.webp" alt="البديل" loading="lazy"></div>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/folg-bts1.webp"><img src="Images/folg-bts1.webp" alt="كواليس FOLG 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/folg-bts2.webp"><img src="Images/folg-bts2.webp" alt="كواليس FOLG 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/folg-bts1.webp"><img src="Images/folg-bts1.webp" alt="كواليس FOLG 1" width="1366" height="768" srcset="Images/s/folg-bts1.webp 900w, Images/folg-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/folg-bts2.webp"><img src="Images/folg-bts2.webp" alt="كواليس FOLG 2" width="1366" height="768" srcset="Images/s/folg-bts2.webp 900w, Images/folg-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -175,8 +177,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <dl><div><dt data-i18n="p05-mk1">الدور</dt><dd data-i18n="p05-mv1">إخراج محتوى وتسويق واقعي</dd></div><div><dt data-i18n="p05-mk2">النوع</dt><dd data-i18n="p05-mv2">محتوى تفاعلي</dd></div></dl>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/dd-bts1.webp"><img src="Images/dd-bts1.webp" alt="كواليس DD Content Hub 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/dd-bts2.webp"><img src="Images/dd-bts2.webp" alt="كواليس DD Content Hub 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/dd-bts1.webp"><img src="Images/dd-bts1.webp" alt="كواليس DD Content Hub 1" width="1366" height="768" srcset="Images/s/dd-bts1.webp 900w, Images/dd-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/dd-bts2.webp"><img src="Images/dd-bts2.webp" alt="كواليس DD Content Hub 2" width="1366" height="768" srcset="Images/s/dd-bts2.webp 900w, Images/dd-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -194,8 +196,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <dl><div><dt data-i18n="p06-mk1">الأسلوب</dt><dd data-i18n="p06-mv1">توثيق مباشر وتغطية</dd></div><div><dt data-i18n="p06-mk2">الموضوع</dt><dd data-i18n="p06-mv2">تطوير الروبوتات</dd></div></dl>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/bus-bts1.webp"><img src="Images/bus-bts1.webp" alt="كواليس روبو فايت 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/bus-bts2.webp"><img src="Images/bus-bts2.webp" alt="كواليس روبو فايت 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/bus-bts1.webp"><img src="Images/bus-bts1.webp" alt="كواليس روبو فايت 1" width="1366" height="768" srcset="Images/s/bus-bts1.webp 900w, Images/bus-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/bus-bts2.webp"><img src="Images/bus-bts2.webp" alt="كواليس روبو فايت 2" width="1366" height="768" srcset="Images/s/bus-bts2.webp 900w, Images/bus-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -213,8 +215,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <dl><div><dt data-i18n="p07-mk1">الدور</dt><dd data-i18n="p07-mv1">قائد فريق وإدارة</dd></div><div><dt data-i18n="p07-mk2">المنصة</dt><dd data-i18n="p07-mv2">سوشال ميديا</dd></div></dl>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/iteam-bts1.webp"><img src="Images/iteam-bts1.webp" alt="كواليس iTeam 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/iteam-bts2.webp"><img src="Images/iteam-bts2.webp" alt="كواليس iTeam 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/iteam-bts1.webp"><img src="Images/iteam-bts1.webp" alt="كواليس iTeam 1" width="1366" height="768" srcset="Images/s/iteam-bts1.webp 900w, Images/iteam-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/iteam-bts2.webp"><img src="Images/iteam-bts2.webp" alt="كواليس iTeam 2" width="1366" height="768" srcset="Images/s/iteam-bts2.webp 900w, Images/iteam-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -232,8 +234,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <dl><div><dt data-i18n="p08-mk1">الدور</dt><dd data-i18n="p08-mv1">حملة انطلاق</dd></div><div><dt data-i18n="p08-mk2">النوع</dt><dd data-i18n="p08-mv2">محتوى موجه لطلاب الجامعات</dd></div></dl>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/mentora-bts1.webp"><img src="Images/mentora-bts1.webp" alt="كواليس Mentora 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/mentora-bts2.webp"><img src="Images/mentora-bts2.webp" alt="كواليس Mentora 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/mentora-bts1.webp"><img src="Images/mentora-bts1.webp" alt="كواليس Mentora 1" width="1366" height="768" srcset="Images/s/mentora-bts1.webp 900w, Images/mentora-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/mentora-bts2.webp"><img src="Images/mentora-bts2.webp" alt="كواليس Mentora 2" width="1366" height="768" srcset="Images/s/mentora-bts2.webp 900w, Images/mentora-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -251,8 +253,8 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
           <dl><div><dt data-i18n="p09-mk1">الدور</dt><dd data-i18n="p09-mv1">هوية بصرية وتسويق مرئي</dd></div><div><dt data-i18n="p09-mk2">النوع</dt><dd data-i18n="p09-mv2">محتوى إعلاني وترند</dd></div></dl>
         </div>
         <div class="shots">
-          <button class="shot" type="button" data-full="Images/wasitkom-bts1.webp"><img src="Images/wasitkom-bts1.webp" alt="كواليس وسيطكم 1" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
-          <button class="shot" type="button" data-full="Images/wasitkom-bts2.webp"><img src="Images/wasitkom-bts2.webp" alt="كواليس وسيطكم 2" width="1366" height="768" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/wasitkom-bts1.webp"><img src="Images/wasitkom-bts1.webp" alt="كواليس وسيطكم 1" width="1366" height="768" srcset="Images/s/wasitkom-bts1.webp 900w, Images/wasitkom-bts1.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
+          <button class="shot" type="button" data-full="Images/wasitkom-bts2.webp"><img src="Images/wasitkom-bts2.webp" alt="كواليس وسيطكم 2" width="1366" height="768" srcset="Images/s/wasitkom-bts2.webp 900w, Images/wasitkom-bts2.webp 1366w" sizes="(max-width:640px) 92vw, 460px" loading="lazy"><span class="pane glass" data-bezel="20" data-depth="22" data-frost="0" aria-hidden="true"></span></button>
         </div>
       </div></div></div>
     </article>
@@ -335,7 +337,7 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
     </div>
     <!-- كبسة المصعد: صورة معدن (Blender)، والرقم والضو من site.js -->
     <div class="lift">
-      <img src="Images/lift.webp" alt="" width="319" height="780"><img class="lit-up" src="Images/lift-up.webp" alt="" width="319" height="780"><img class="lit-down" src="Images/lift-down.webp" alt="" width="319" height="780">
+      <img src="Images/lift.webp" alt="" width="319" height="780" loading="lazy"><img class="lit-up" src="Images/lift-up.webp" alt="" width="319" height="780" loading="lazy"><img class="lit-down" src="Images/lift-down.webp" alt="" width="319" height="780" loading="lazy">
       <output aria-hidden="true">١</output>
       <button type="button" id="sideStepUp" aria-label="اطلع خطوة"></button><button type="button" id="sideStepDown" aria-label="انزل خطوة"></button>
     </div>
@@ -400,9 +402,9 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
 </div>
 
 <script src="js/i18n.js"></script>
-<script src="js/glass.js?v=12"></script>
-<script src="js/site.js?v=12"></script>
-<script src="js/portrait.js"></script>
+<script src="js/glass.js?v=13"></script>
+<script src="js/site.js?v=13"></script>
+<script src="js/portrait.js?v=13"></script>
 <script src="js/charter.js"></script>
 </body>
 </html>

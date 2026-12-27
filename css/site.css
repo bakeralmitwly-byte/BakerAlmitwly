@@ -7,6 +7,7 @@
 @font-face{font-family:Swiss;src:url(../fonts/intertight-700.woff2) format('woff2');font-weight:600 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
 @font-face{font-family:Display;src:url(../fonts/plexarabic-600.woff2) format('woff2');font-weight:400 800;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
 
+@property --fx{syntax:'<number>';inherits:false;initial-value:1}
 :root{
   /* الألوان مأخوذة من رف الكتب بفيديو الهيرو */
   --wood:#24100a;
@@ -51,6 +52,8 @@ svg.fill{fill:currentColor;stroke:none}
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .glass::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
   box-shadow:inset 0 1px 5px rgba(255,255,255,.28),inset 0 -5px 12px rgba(255,255,255,.07)}
+/* أجهزة ما قدرت على الرسم: زجاج مغبّش عادي بدون انكسار */
+.lite .glass:not(.in-gl){-webkit-backdrop-filter:blur(9px) saturate(1.6);backdrop-filter:blur(9px) saturate(1.6)}
 .glass.on-photo{--ta:.5}
 .glass.on-light{--tint:255,250,238;--ta:.34;color:var(--wood)}
 /* فوق فيديو الهيرو الزجاج مرسوم WebGL، فالعنصر نفسه بيصير فاضي */
@@ -110,7 +113,7 @@ html:not(.js) .anchor{position:static}
 .gl.turning .hero-copy{opacity:0}
 .hero.flip{pointer-events:none}.flip .hero-lens{opacity:0}
 .hero .hero-lens{display:none;position:absolute;z-index:3;left:0;top:0;width:100px;height:100px;background:none;pointer-events:none;transition:none}
-.can-refract:not(.gl) .hero-lens{display:block}
+.css-lens:not(.gl) .hero-lens{display:block}
 /* بدون WebGL الهيرو نفسه بيصغر، والحساب بـ site.js */
 .js:not(.gl) .hero.flip{will-change:transform,clip-path}
 /* الرف وهو داخل، وكبسة الاسم لما الهيرو يوصلها */
