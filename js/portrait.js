@@ -33,7 +33,7 @@
 
   function setup(pic, depth) {
     cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
-    gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) throw new Error('no webgl2');
+    gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, failIfMajorPerformanceCaveat: true }); if (!gl || Glass.weak(gl)) throw new Error('no graphics card');
     const pr = gl.createProgram();
     [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 a; out vec2 v; void main(){ v = a; gl_Position = vec4(a, 0., 1.); }'], [gl.FRAGMENT_SHADER, FRAG]].forEach(([k, c]) => { const x = gl.createShader(k); gl.shaderSource(x, c); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(pr, x); });
     gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.useProgram(pr);
@@ -47,7 +47,7 @@
     cv.addEventListener('webglcontextlost', () => { on = false; cv.remove(); box.classList.remove('live'); gl = null; });
     box.append(cv);
     const size = () => { const d = Math.min(devicePixelRatio || 1, pace.level); cv.width = Math.round(cv.offsetWidth * d); cv.height = Math.round(cv.offsetHeight * d); gl && gl.viewport(0, 0, cv.width, cv.height); wake(); };
-    pace = Glass.Pace('portrait', mouse.matches ? [2, 1.4, 1] : [1.5, 1.1, .8], box.dataset.quality, () => { size(); draw(0); });
+    pace = Glass.Pace('portrait', mouse.matches ? [2, 1.4, 1] : [1.5, 1.1, .8], box.dataset.quality, () => { size(); draw(0); }, () => { on = false; cv.remove(); box.classList.remove('live'); gl = null; plain(); });
     new ResizeObserver(size).observe(cv);
     if (mouse.matches) addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
     new IntersectionObserver(es => { on = es[es.length - 1].isIntersecting; wake(); }, { rootMargin: '10% 0px' }).observe(box);
@@ -66,7 +66,7 @@
     const a = still ? -2.2 : -2.2 + ox * .9 + .55 * Math.sin(t * .6) + (1 - ease(k)) * 2.6; gl.uniform2f(U.L, Math.cos(a), Math.sin(a));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function frame(now) { raf = 0; if (!on || !gl) return; pace.tick(now);
+  function frame(now) { raf = 0; if (!on || !gl) return; pace.tick(now); if (!gl) return;
     if (!mouse.matches && now - last < 30) { if (!raf) raf = requestAnimationFrame(frame); return; }      // 30 رسمة بالثانية بتكفي التلفون
     const real = (now - last) / 1000 || .016; last = now; draw(Math.min(.05, real), real);     // real: نقلة الفوكس بتاخذ نفس الوقت حتى لو الجهاز بطيء
     if (!calm.matches && !raf) raf = requestAnimationFrame(frame); }

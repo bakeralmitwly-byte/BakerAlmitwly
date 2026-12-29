@@ -2,7 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement;
 root.classList.add('js');
-const calm = matchMedia('(prefers-reduced-motion: reduce)'), mouse = matchMedia('(hover: hover) and (pointer: fine)');
+const calm = { matches: root.classList.contains('calm') }, mouse = matchMedia('(hover: hover) and (pointer: fine)');
 const digits = n => currentLang === 'ar' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
 const once = (el, fn, threshold = .3, rootMargin = '0px') => { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fn(); } }, { threshold, rootMargin }); el && o.observe(el); };
 let currentLang = 'ar', heroGlass = null, refreshStep = () => {}, refreshReel = () => {}, refreshSvc = () => {}, trip = 0, moveBead = () => {};
@@ -282,7 +282,7 @@ $$('.crew').forEach(him => {
     f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture; web-share'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.title = ($('img', p) || {}).alt || 'YouTube'; p.append(f); p.classList.add('playing'); return f;
   }
-  const play = p => { hush(); mount(p, p.dataset.yt); };
+  const play = p => { quiet(); mount(p, p.dataset.yt); };
   function note(p, href) {
     if ($('.soon', p)) return; const d = document.createElement('p'), a = document.createElement('a'); d.className = 'glass soon'; d.append(T['yt-note'][currentLang] + ' ', a);
     a.href = href || $('.poster', p).href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T['yt-open'][currentLang]; p.append(d);
@@ -305,7 +305,7 @@ $$('.crew').forEach(him => {
   if (EMBED) $('.fs', film).onclick = () => full(film); else $('.fs', film).hidden = true;
 
   /* ───── كروت الفيديوهات: السكرول هو رقم الكرت اللي فوق، واللي بعده بيبين من تحته ───── */
-  const section = $('.reels'), head = $('.reels-head', section), lane = $('.reel-run', section), view = $('.deck', lane), cards = $$('.reel', view), screen = $('.screen', view), glyph = $('.deck>.play'), skip = $('.skip', view), snd = $('.snd', view), num = $('.reel-num', view);
+  const section = $('.reels'), head = $('.reels-head', section), lane = $('.reel-run', section), view = $('.deck', lane), cards = $$('.reel', view), screen = $('.screen', view), glyph = $('.deck>.play'), skip = $('.skip', view), num = $('.reel-num', view);
   const N = cards.length, WIDE = matchMedia('(min-width:901px),(orientation:landscape)'), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), side = () => root.dir === 'rtl' ? 1 : -1;      // بالعربي الجاي عاليسار، وبالإنجليزي عاليمين
   view.insertAdjacentHTML('beforeend', '<i class="svh"></i>');
   cards.forEach(c => {                                              // صورتين زيادة من نفس الفيديو بيتبدلوا لحد ما يوصل يوتيوب
@@ -316,6 +316,7 @@ $$('.crew').forEach(him => {
 
   const home = () => lane.getBoundingClientRect().top, len = () => step * (N - 1), pinned = () => home() <= 1 && lane.getBoundingClientRect().bottom >= innerHeight - 1;
   function fit() {
+    if (large()) return;
     const keep = pos, inside = pinned(), small = $('.svh', view).offsetHeight, low = small < 500; W = view.clientWidth; H = small; wide = WIDE.matches; view.classList.toggle('low', low);
     const top = low ? 76 : wide ? 100 : 72, bot = low ? 24 : wide ? 104 : 136, h = Math.min(H - top - bot, wide ? Math.min(760, W * .42 * 16 / 9) : W * .74 * 16 / 9), cy = top + (H - top - bot) / 2, box = `width:${cw = h * 9 / 16}px;height:${h}px;left:${(W - cw) / 2}px;top:${cy - h / 2}px`;
     cards.forEach((c, i) => c.style.cssText = `${box};z-index:${N - i}`); screen.style.cssText = `${box};border-radius:30px`; glyph.style.cssText = `left:50%;top:${cy}px`;
@@ -323,7 +324,7 @@ $$('.crew').forEach(him => {
     if (inside && keep) jump(scrollY + home() + keep * step); draw();
   }
   function draw() {
-    const top = home(); if (top > innerHeight * 1.2 || top < -len() - innerHeight * 1.2) return away();
+    if (large()) return; const top = home(); if (top > innerHeight * 1.2 || top < -len() - innerHeight * 1.2) return away();
     pos = run.folded ? 0 : clamp(-top / step, 0, N - 1); if (pos > .5) view.classList.add('moved');
     head.style.opacity = wide ? clamp(1 - pos * 2.5) : '';      // العنوان جنب الكروت بيفضّي مكانه للكرت اللي بيمر
     const s = side(), A = cw * (wide ? 1.75 : .62), q = wide ? .42 : .6;
@@ -338,51 +339,43 @@ $$('.crew').forEach(him => {
   }
   refreshReel = () => { const i = Math.max(0, cur), b = document.createElement('b'), s = document.createElement('span'); b.textContent = digits(i + 1); s.textContent = (currentLang === 'ar' ? 'من ' : 'of ') + digits(N); num.replaceChildren(b, s); if (W) draw(); };
 
-  /* المشغّل: iframe واحد بس لكل الفيديوهات، وبينزل أول مرة الكاميرا توقف. هيك الموقع بيضل خفيف والصوت ما بيقطع بين فيديو وفيديو */
-  const net = navigator.connection || {}, AUTO = EMBED && !calm.matches && !net.saveData && !/2g|3g/.test(net.effectiveType || '');
-  let here = -1, loaded = -1, ready = false, state = -1, loud = false, paused = false, asked = false, clock = 0, total = 0, beat = 0, wait = 0;
-  const ask = (fn, a) => { const f = $('iframe', screen); f && ready && tell(f, fn, a); }, idle = on => view.classList.toggle('idle', on);
-  function hush() { loud = false; snd.setAttribute('aria-pressed', false); ask('mute'); }
+  /* المشغّل: مشغّل يوتيوب نفسه بكبساته، وبيبلّش بالصوت أول ما الزائر يكبس. iframe واحد لكل الفيديوهات، فلما يقلّب للي بعده بيكمّل بالصوت من غير كبسة ثانية.
+     want: الزائر بده يحضر. بتصير صح لما يكبس، وغلط إذا وقّف الفيديو بإيده */
+  let here = -1, loaded = -1, ready = false, state = -1, want = false, beat = 0, wait = 0, late = 0;
+  const tube = () => $('iframe', screen), ask = (fn, a) => { const f = tube(); f && ready && tell(f, fn, a); }, look = m => { view.classList.toggle('idle', m === 'idle'); view.classList.toggle('busy', m === 'busy'); };
+  const large = () => document.fullscreenElement || document.webkitFullscreenElement || root.classList.contains('fulling'), shown = () => screen.classList.contains('on');
+  function quiet() { want = false; ask('pauseVideo'); }
+  function show() { clearTimeout(late); if (here < 0 || loaded !== here) return; screen.classList.add('on'); look(''); clearInterval(beat); }
+  const showIn = ms => { clearTimeout(late); late = setTimeout(show, ms); };      // المتصفح منع التشغيل لحاله؟ بيبين مشغّل يوتيوب والزائر بيكبس منه
   function stay(i) {
-    if (i === here) return; away(); here = i; const c = cards[i], cuts = $$('.cut', c); c.classList.add('here'); paused = false; idle(EMBED && !AUTO && !asked);
+    if (i === here) return; away(); here = i; const c = cards[i], cuts = $$('.cut', c); c.classList.add('here'); look(want ? 'busy' : 'idle');
     let k = 0; if (cuts.length && !calm.matches) beat = setInterval(() => { k = (k + 1) % (cuts.length + 1); cuts.forEach((m, j) => m.classList.toggle('now', j === k - 1)); }, 1300);
-    if (AUTO || asked) wait = setTimeout(sync, 320);
+    if (want) wait = setTimeout(watch, 320);
   }
   function away() {
-    if (here < 0) return; const c = cards[here]; here = -1; clearInterval(beat); clearTimeout(wait); c.classList.remove('here'); $$('.now', c).forEach(m => m.classList.remove('now'));
-    screen.classList.remove('on'); idle(false); ask('pauseVideo'); const n = $('.soon', view); if (n) n.remove(); if (screen.classList.contains('hand')) drop();
+    if (here < 0) return; const c = cards[here]; here = -1; clearInterval(beat); clearTimeout(wait); clearTimeout(late); c.classList.remove('here'); $$('.now', c).forEach(m => m.classList.remove('now'));
+    screen.classList.remove('on'); look(''); ask('pauseVideo'); const n = $('.soon', view); if (n) n.remove();
   }
-  const drop = () => { stop(screen); screen.classList.remove('hand', 'on'); loaded = -1; ready = false; state = -1; };
-  function sync() {
-    if (here < 0 || paused) return;
-    if (!$('iframe', screen)) return start(`&controls=0&disablekb=1&fs=0&iv_load_policy=3${loud ? '' : '&mute=1'}`);
-    if (!ready) return; if (loaded !== here) { loaded = here; state = -1; screen.style.setProperty('--p', 0); ask('loadVideoById', [cards[here].dataset.yt]); } else ask('playVideo');
+  function watch() {
+    if (here < 0) return; stop(film); want = true; if (!shown()) { look('busy'); showIn(tube() ? 2500 : 5000); }
+    if (!tube()) { loaded = here; ready = false; state = -1; const f = mount(screen, cards[here].dataset.yt); f.addEventListener('load', () => f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', YT)); return; }
+    if (!ready) return; if (loaded !== here) { loaded = here; state = -1; ask('loadVideoById', [cards[here].dataset.yt]); } else ask('playVideo');
   }
-  function start(more) { loaded = here; ready = false; state = -1; const f = mount(screen, cards[here].dataset.yt, more); f.tabIndex = -1; f.addEventListener('load', () => f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', YT)); }
   addEventListener('message', e => {
-    const f = $('iframe', screen); if (e.origin !== YT || !f || e.source !== f.contentWindow) return;
-    let m; try { m = JSON.parse(e.data); } catch (_) { return; } const v = m.info && typeof m.info === 'object' ? m.info : {};
-    if (!ready && (m.event === 'onReady' || m.event === 'initialDelivery')) { ready = true; if (loaded !== here) sync(); if (loud) ask('unMute'); }
-    if (v.currentTime >= 0) clock = v.currentTime; if (v.duration) total = v.duration; if (total) screen.style.setProperty('--p', clamp(clock / total));
-    const s = m.event === 'onStateChange' ? m.info : v.playerState; if (typeof s !== 'number') return; const old = state; state = s;
-    if (s === 1 && loaded === here && !paused) { screen.classList.add('on'); clearInterval(beat); }
-    if (s === 1 && here < 0) ask('pauseVideo');
-    if (s === 0 && old === 1 && here >= 0 && loaded === here && !document.fullscreenElement && !root.classList.contains('fulling')) here < N - 1 && !calm.matches ? to(here + 1) : ask('playVideo');      // خلص الفيديو: اللي بعده
+    const f = tube(); if (e.origin !== YT || !f || e.source !== f.contentWindow) return;
+    let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+    if (!ready && (m.event === 'onReady' || m.event === 'initialDelivery')) { ready = true; if (here >= 0 && want) loaded !== here ? watch() : shown() || showIn(2000); }
+    const s = m.event === 'onStateChange' ? m.info : m.info && m.info.playerState; if (typeof s !== 'number' || s === state) return; const old = state; state = s;
+    if (here < 0 || loaded !== here) return s === 1 && ask('pauseVideo');
+    if (s === 1) { want = true; show(); } else if (s === 2) want = false;
+    if (s === 0 && old === 1 && here < N - 1 && !large()) to(here + 1);      // خلص الفيديو: اللي بعده
   });
-  snd.onclick = () => {
-    if (!EMBED) return note(view, cards[cur].href); loud = !loud; snd.setAttribute('aria-pressed', loud); if (loud) { stop(film); asked = true; paused = false; idle(false); }
-    if (!$('iframe', screen)) return sync(); ask(loud ? 'unMute' : 'mute'); if (!loud) return; ask('setVolume', [100]); ask('playVideo');
-    // الآيفون أحيانا بيوقف الفيديو لما الصوت ينفتح من برا المشغّل. ساعتها بنعطي الزائر كبسات يوتيوب نفسها
-    const i = here; setTimeout(() => { if (i === here && loud && ready && !paused && state === 2) byHand(); }, 1200);
-  };
-  function byHand() { screen.classList.add('hand'); start(`&start=${Math.floor(clock)}`); }
-  $('.big', view).onclick = () => { if (!EMBED) return note(view, cards[cur].href); if (here < 0) return; stop(film); if (loaded !== here) clock = 0; asked = true; byHand(); full(screen); };
-  const small = () => { if (!screen.classList.contains('hand')) return; drop(); loud = true; snd.setAttribute('aria-pressed', true); paused = false; sync(); };
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) small(); }); screen.addEventListener('unfull', small);
+  $('.big', view).onclick = () => { if (!EMBED) return note(view, cards[Math.max(0, cur)].href); if (here < 0) return; if (!shown()) watch(); show(); full(screen); };
+  // طلع من ملء الشاشة: القياسات بترجع، وبيضل على نفس الكرت
+  const small = () => requestAnimationFrame(() => { const i = here; fit(); if (i >= 0) jump(scrollY + home() + i * step); });
+  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { if (!large()) small(); }); screen.addEventListener('unfull', small);
   cards.forEach((c, i) => c.addEventListener('click', e => {
-    if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (i !== here) return to(i); if (!EMBED) return note(view, c.href);
-    if (!AUTO && !asked) { asked = true; idle(false); return sync(); }
-    paused = !paused; idle(paused); paused ? ask('pauseVideo') : sync();
+    if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (i !== here) return to(i); EMBED ? watch() : note(view, c.href);
   }));
 
   /* الحركة: عالكمبيوتر حركة سكرول = فيديو. عالتلفون الإصبع بيحرّك الكاميرا، وأي سحبة حتى لو قصيرة بتودّي للي بعده */
@@ -397,7 +390,15 @@ $$('.crew').forEach(him => {
   skip.onclick = () => { glide(scrollY + section.nextElementSibling.getBoundingClientRect().top, 900 + 85 * (N - 1 - pos), k => k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2); running = true; };
   const back = () => to(0, Math.min(900, 420 + 50 * pos));          // لفوق: كل الكروت بترجع مرة وحدة لأول فيديو
   const settle = () => { clearTimeout(rest); rest = setTimeout(() => { if (tw || down || !pinned()) return; const i = Math.round(pos); if (Math.abs(home() + i * step) > 2) to(i, 420); }, 170); };
-  addEventListener('scroll', () => { raf = raf || requestAnimationFrame(() => { raf = 0; draw(); }); settle(); }, { passive: true });
+  /* الفيديو الشغال صفحة يوتيوب، فالسحبة أو لفّة الماوس فوقه ما بتوصلنا، بس بنشوف الصفحة تحركت. أي حركة = كرت واحد، زي باقي الكروت */
+  let hold = 0, until = 0; const block = ms => { until = performance.now() + ms; root.classList.add('hold'); clearTimeout(hold); hold = setTimeout(() => root.classList.remove('hold'), ms); };
+  const over = () => {
+    const now = performance.now(); if (here < 0 || large() || tw || down || menu || now < trip || now < until || (mouse.matches && !screen.matches(':hover'))) return;
+    const d = -home() - here * step, i = here + Math.sign(d); if (Math.abs(d) < 1 || i < 0 || i >= N) return;
+    if (until && now - until < 170) { block(260); return jump(scrollY - d); }        // لسا نفس السحبة: ما بتنقل كرت ثاني
+    if (Math.abs(d) < 14 || !shown()) return; block(700); d > 0 ? to(i) : back();
+  };
+  addEventListener('scroll', () => { over(); raf = raf || requestAnimationFrame(() => { raf = 0; draw(); }); settle(); }, { passive: true });
   run = steps(section, { box: lane, on: () => true, pinned, total: N, at, to: i => i ? to(i) : back(), first: draw, gap: 420, side, own: true, moving: () => tw });
   addEventListener('wheel', () => { if (running && !pinned()) halt(); }, { passive: true });
   addEventListener('touchstart', () => { down = true; halt(); }, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => { down = e.touches.length > 0; settle(); }, { passive: true });

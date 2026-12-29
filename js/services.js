@@ -43,9 +43,9 @@
     };
   }
 
-  /* صاحب الموقع بغرفة المحتوى بيتحرّك: لقطة صغيرة (w-me / p-me) بتنرسم فوق مكانه بالصورة الثابتة، وحوافها بتذوب فما بيبين وين بتبلّش.
-     بتنزل بس لما الزائر يقرّب من غرفته، وبتبلّش من نفس وقفة الصورة. إذا الجهاز ما شغّلها بتضل الصورة */
-  const actor = (function () {
+  /* صاحب الموقع بيتحرّك بمشاهده: لكل مشهد لقطة صغيرة (w-m1..m3 و w-me) بتنرسم فوق مكانه بالصورة الثابتة، وحوافها بتذوب فما بيبين وين بتبلّش.
+     كل لقطة بتنزل بس لما الزائر يوصل للمشهد اللي قبلها، وبتبلّش من نفس وقفة الصورة. وحدة بس بتشتغل بالمرة. إذا الجهاز ما شغّلها بتضل الصورة */
+  const actor = name => {
     let v, of, want = false, tried = 0; const cut = document.createElement('canvas'), c = cut.getContext('2d'), edge = document.createElement('canvas'), can = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
     const start = () => { if (!v.paused || performance.now() < tried) return; tried = performance.now() + 800; v.play().catch(() => {}); };
     function frame() {                                             // قياس اللقطة، والقناع اللي بيذوّب حوافها
@@ -55,7 +55,7 @@
     return {
       load(k) {
         if (of === k || calm.matches || (navigator.connection || {}).saveData) return; if (v) v.pause(); of = k; const n = v = document.createElement('video'); n.muted = n.loop = n.playsInline = true; n.preload = 'auto';
-        n.addEventListener('loadeddata', () => { if (n === v) { frame(); wake(); } }); n.src = DIR + k + '-me.mp4';
+        n.addEventListener('loadeddata', () => { if (n === v) { frame(); wake(); } }); n.src = DIR + k + '-' + name + '.mp4';
         if (can) n.requestVideoFrameCallback(function next() { if (n !== v) return; if (!want || !seen()) n.pause(); else wake(); n.requestVideoFrameCallback(next); });
       },
       on(yes) { want = yes; if (!yes && v) v.pause(); },
@@ -65,7 +65,8 @@
         g.globalAlpha = a; g.drawImage(cut, x, y, w, h); return !can && !v.paused;
       },
     };
-  })();
+  };
+  const cast = { 1: actor('m1'), 2: actor('m2'), 3: actor('m3'), 4: actor('me') };
 
   /* المحطات بالترتيب. room: غرفة بالعمارة، ring: مرحلة جوا القمع الكبير، وأول وآخر محطة العمارة كلها */
   const STOPS = [{}, { room: 0 }, { room: 0, ring: 0 }, { room: 0, ring: 1 }, { room: 0, ring: 2 }, { room: 0, ring: 3 }, { room: 1 }, { room: 2 }, { room: 3 }, { room: 4 }, { room: 5 }, {}];
@@ -75,7 +76,7 @@
   /* الصور: amb (كل العمارة عالعتمة) و 0..5 (كل غرفة وضوّها شاعل)، w للشاشة العريضة و p للتلفون، و f القمع.
      القمع واحد: غرفته مرسومة فاضية، وهو بينرسم فوقها بمكانه (fun). فلما الكاميرا بتقرّب ما في أي تبديل، بس الغرفة بتعتم حواليه */
   const scene = (function () {
-    const GEO = /*GEO:rooms*/{"w":{"size":[3509,1870],"rooms":[[0.65695,0.09757,0.94844,0.4891],[0.3544,0.09757,0.6456,0.4891],[0.05156,0.09757,0.34305,0.4891],[0.65663,0.5109,0.94754,0.90087],[0.35469,0.5109,0.64531,0.90087],[0.05246,0.5109,0.34337,0.90087]],"crops":[[0.64531,0.07567,0.96013,0.5109],[0.34274,0.07567,0.65726,0.5109],[0.03987,0.07567,0.35469,0.5109],[0.64502,0.4891,0.95922,0.92259],[0.34305,0.4891,0.65695,0.92259],[0.04078,0.4891,0.35498,0.92259]],"fun":[0.69473,0.08752,0.18459,0.44085],"film":[0.41683,0.52598,0.14242,0.28543]},"p":{"size":[2088,2253],"rooms":[[0.50834,0.06844,0.92609,0.34612],[0.07391,0.06844,0.49166,0.34612],[0.50832,0.36158,0.92524,0.63816],[0.07476,0.36158,0.49168,0.63816],[0.50831,0.65356,0.92439,0.92903],[0.07561,0.65356,0.49169,0.92903]],"crops":[[0.49164,0.05291,0.94285,0.36158],[0.05715,0.05291,0.50836,0.36158],[0.49166,0.34612,0.94197,0.65356],[0.05803,0.34612,0.50834,0.65356],[0.49168,0.63816,0.94108,0.94438],[0.05892,0.63816,0.50832,0.94438]],"fun":[0.57334,0.06882,0.26505,0.31264],"film":[0.5974,0.6639,0.20409,0.20213]}}/*:GEO*/;
+    const GEO = /*GEO:rooms*/{"w":{"size":[3509,1870],"rooms":[[0.65695,0.09757,0.94844,0.4891],[0.3544,0.09757,0.6456,0.4891],[0.05156,0.09757,0.34305,0.4891],[0.65663,0.5109,0.94754,0.90087],[0.35469,0.5109,0.64531,0.90087],[0.05246,0.5109,0.34337,0.90087]],"crops":[[0.64531,0.07567,0.96013,0.5109],[0.34274,0.07567,0.65726,0.5109],[0.03987,0.07567,0.35469,0.5109],[0.64502,0.4891,0.95922,0.92259],[0.34305,0.4891,0.65695,0.92259],[0.04078,0.4891,0.35498,0.92259]],"fun":[0.69473,0.08752,0.18459,0.44085],"film":{"4":[0.41683,0.52598,0.14242,0.28543],"1":[0.41197,0.18902,0.17606,0.19142],"2":[0.17207,0.11042,0.11339,0.25237],"3":[0.76448,0.51102,0.10036,0.22022]}},"p":{"size":[2088,2253],"rooms":[[0.50834,0.06844,0.92609,0.34612],[0.07391,0.06844,0.49166,0.34612],[0.50832,0.36158,0.92524,0.63816],[0.07476,0.36158,0.49168,0.63816],[0.50831,0.65356,0.92439,0.92903],[0.07561,0.65356,0.49169,0.92903]],"crops":[[0.49164,0.05291,0.94285,0.36158],[0.05715,0.05291,0.50836,0.36158],[0.49166,0.34612,0.94197,0.65356],[0.05803,0.34612,0.50834,0.65356],[0.49168,0.63816,0.94108,0.94438],[0.05892,0.63816,0.50832,0.94438]],"fun":[0.57334,0.06882,0.26505,0.31264],"film":{"4":[0.5974,0.6639,0.20409,0.20213],"1":[0.15638,0.1331,0.25235,0.13542],"2":[0.62679,0.36467,0.18862,0.18401],"3":[0.24705,0.36467,0.16167,0.15372]}}}/*:GEO*/;
     const FUN = /*GEO:funnel*/{"size":[1276,1624],"path":[[0.5,0.1568,0.2646,-0.0056],[0.5,0.1685,0.2632,-0.0051],[0.5,0.1801,0.2609,-0.0046],[0.5,0.1918,0.2579,-0.004],[0.5,0.2034,0.2546,-0.0035],[0.5,0.2151,0.251,-0.003],[0.5,0.2267,0.2471,-0.0026],[0.5,0.2384,0.243,-0.0021],[0.5,0.25,0.2387,-0.0016],[0.5,0.2617,0.2342,-0.0012],[0.5,0.2733,0.2293,-0.0007],[0.5,0.285,0.224,-0.0003],[0.5,0.2966,0.2182,0.0001],[0.5,0.3082,0.212,0.0004],[0.5,0.3199,0.2054,0.0008],[0.5,0.3315,0.1984,0.0011],[0.5,0.3431,0.1912,0.0014],[0.5,0.3548,0.1838,0.0017],[0.5,0.3664,0.1762,0.0019],[0.5,0.378,0.1684,0.0021],[0.5,0.3897,0.1602,0.0023],[0.5,0.4013,0.1517,0.0024],[0.5,0.4129,0.1429,0.0025],[0.5,0.4245,0.1342,0.0026],[0.5,0.4361,0.1255,0.0027],[0.5,0.4478,0.1171,0.0027],[0.5,0.4594,0.1088,0.0027],[0.5,0.471,0.1004,0.0026],[0.5,0.4826,0.0921,0.0026],[0.5,0.4942,0.084,0.0025],[0.5,0.5058,0.0761,0.0024],[0.5,0.5174,0.0686,0.0023],[0.5,0.529,0.0614,0.0021],[0.5,0.5406,0.0544,0.002],[0.5,0.5522,0.0478,0.0018],[0.5,0.5638,0.0415,0.0016],[0.5,0.5754,0.0357,0.0015],[0.5,0.587,0.0303,0.0013],[0.5,0.5986,0.0254,0.0011],[0.5,0.6102,0.021,0.001],[0.5,0.6217,0.0173,0.0008],[0.5,0.6333,0.0143,0.0007],[0.5,0.6449,0.012,0.0006],[0.5,0.6565,0.0105,0.0006],[0.5,0.6681,0.0096,0.0005],[0.5,0.6796,0.0089,0.0005],[0.5,0.6912,0.0084,0.0005],[0.5,0.7028,0.0078,0.0005],[0.5,0.7144,0.0023,0.0001],[0.5,0.7259,0.0023,0.0001],[0.5,0.7375,0.0023,0.0001],[0.5,0.7491,0.0023,0.0002],[0.5,0.7606,0.0023,0.0002],[0.5,0.7722,0.0023,0.0002],[0.5,0.7837,0.0023,0.0002],[0.5,0.7953,0.0023,0.0002],[0.5,0.8068,0.0023,0.0002],[0.5,0.8184,0.0023,0.0002],[0.5,0.83,0.0023,0.0002],[0.5,0.8415,0.0023,0.0002],[0.5,0.8531,0.0023,0.0002]],"ball":0.0193,"rings":[[0.5,0.1245,0.296,-0.0077],[0.5,0.3036,0.244,0.0003],[0.5,0.475,0.1268,0.0034],[0.5,0.6354,0.0431,0.0022]],"dish":[0.5,0.8531],"glow":[0.5,0.4098,0.624]}/*:GEO*/;
     const lamp = lamps(6), glow = lamps(4), DIM = .13, balls = marbles(FUN.path, FUN.ball, 104, 19, [.17, .38]);
     const key = () => tall ? 'p' : 'w', geo = () => GEO[key()], ratio = () => geo().size[1] / geo().size[0];
@@ -91,8 +92,12 @@
       load() { const k = key(); [4, 'amb', 0, 1, 2, 3, 5].forEach(n => pic(k + '-' + n)); ['f-body', 'f-front', 'f-dark', 'dots', ...landed ? ['f-1', 'f-2', 'f-3', 'f-4'] : []].forEach(pic); },
       view(i) {                                                    // وين العمارة عالشاشة، و q: قديش إحنا جوا القمع
         const G = geo(), R = ratio(), { room, ring } = STOPS[i], mid = (tall ? W : line) / 2;
+        if (tall && i >= END) {                                    // آخر محطة: الصورة وتحتها الكلام قطعة وحدة، بنص المساحة اللي باينة فعلا. foot: وين ببلّش الكلام
+          const say = panels[END].offsetHeight + 44, room = Math.min(H, innerHeight) - 154, w = Math.min(W * 1.09, (room - say) * 1.07 / R), deep = w * R / 1.07, y = 64 + Math.max(0, room - say - deep) * .42;
+          return { x: mid - w / 2, y: y + deep / 2 - w * R / 2, w, q: 0, foot: y + deep + 44 };
+        }
         if (all(i)) {
-          const top = tall ? (i ? 60 : panels[0].offsetTop + panels[0].offsetHeight + 4) : 70, low = tall ? safe - (i ? panels[END].offsetHeight + 96 : 78) : H - 24;
+          const top = tall ? panels[0].offsetTop + panels[0].offsetHeight + 4 : 70, low = tall ? safe - 78 : H - 24;
           const w = Math.min(2 * mid * (tall ? 1.09 : 1.03), (low - top) * (tall ? 1.07 : 1.09) / R); return { x: mid - w / 2, y: (top + low) / 2 - w * R / 2, w, q: 0 };
         }
         const [a, b, c, d] = G.rooms[room], tallest = (tall ? safe - 162 - words : H - 150) / R * (c - a) / (d - b), full = Math.min(tall ? W * 1.1 : line * .94, tallest), w = full / (c - a), h = w * R, deep = (d - b) * h, cy = tall ? 66 + deep / 2 + clamp((safe - 162 - words - deep) * .4, 0, 84) : H / 2 + 22, floor = cy + deep / 2;
@@ -100,16 +105,16 @@
         const o = FUN.rings[ring], deepFloor = floor + drop, fw = tall ? Math.min(W * [1.46, 1.62, 1.95, 2.15][ring], safe * .9) : Math.min(line * 1.02, H * 1.18) * [1, 1.12, 1.3, 1.4][ring], at = tall ? deepFloor * [.36, .48, .52, .46][ring] + 26 : H * [.34, .42, .46, .42][ring], z = fw / G.fun[2]; return { x: mid - o[0] * fw - G.fun[0] * z, y: at - o[1] * G.fun[3] * z * R - G.fun[1] * z * R, w: z, q: 1, floor };
       },
       state(i, first) {
-        const { room, ring } = STOPS[i]; if (room > 1) actor.load(key()); actor.on(room === 4 || all(i)); for (let k = 0; k < 4; k++) glow.set(k, k === ring ? 1 : 0, k === ring ? 420 : 0);
+        const { room, ring } = STOPS[i]; for (const r in cast) { if (room === +r || room === r - 1) cast[r].load(key()); cast[r].on(room === +r || (+r === 4 && all(i))); } for (let k = 0; k < 4; k++) glow.set(k, k === ring ? 1 : 0, k === ring ? 420 : 0);
         if (room !== undefined) { for (let k = 0; k < 6; k++) lamp.set(k, k === room ? 1 : DIM, k === room ? 240 : 0); return; }
         if (!landed) return lamp.set(4, 1);                        // أول إشي بس غرفة الكاميرا شاعلة: "مصوّر"
         [4, 3, 5, 2, 1, 0].forEach((k, n) => lamp.set(k, 1, first ? 700 + n * 190 : 0));      // وبعدها الباقي، وآخر وحدة القمع، لأنها أول غرفة بندخلها
       },
       draw(v, now) {
-        const k = key(), G = geo(), h = v.w * ratio(), a = lamp.read(now), b = glow.read(now), on = lamp.v(0), f = funnel(v), veil = soft(0, .85, v.q), me = G.film; let act = false; const near = f.x < W && f.x + f.w > 0 && f.y < H && f.y + f.h > 0;
+        const k = key(), G = geo(), h = v.w * ratio(), a = lamp.read(now), b = glow.read(now), on = lamp.v(0), f = funnel(v), veil = soft(0, .85, v.q); let act = false; const near = f.x < W && f.x + f.w > 0 && f.y < H && f.y + f.h > 0;
         if (veil < 1) {
           put(k + '-amb', v.x, v.y, v.w, h);
-          for (let i = 0; i < 6; i++) { const [l, t, r, u] = G.crops[i]; put(k + '-' + i, v.x + l * v.w, v.y + t * h, (r - l) * v.w, (u - t) * h, lamp.v(i)); if (i === 4 && me) act = actor.draw(v.x + me[0] * v.w, v.y + me[1] * h, me[2] * v.w, me[3] * h, lamp.v(4)); }
+          for (let i = 0; i < 6; i++) { const [l, t, r, u] = G.crops[i]; put(k + '-' + i, v.x + l * v.w, v.y + t * h, (r - l) * v.w, (u - t) * h, lamp.v(i)); const me = G.film[i]; if (me && cast[i].draw(v.x + me[0] * v.w, v.y + me[1] * h, me[2] * v.w, me[3] * h, lamp.v(i))) act = true; }
         }
         if (veil > 0) warm(f, veil);
         if (near) {
@@ -152,7 +157,7 @@
     sec.classList.toggle('all', all(i)); sec.classList.toggle('last', i >= END); sec.classList.toggle('deep', inside(i));
     panels.forEach((p, k) => { p.classList.toggle('on', k === i); $$('a,button', p).forEach(a => k === i ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1')); });
     $$('button', plan).forEach((b, k) => { const s = STOPS[i], on = k < 6 ? s.room === k : s.ring === k - 6; b.classList.toggle('on', on); b.tabIndex = !all(i) && (k > 5) === inside(i) ? 0 : -1; }); $$('button', doors).forEach(b => { b.tabIndex = all(i) ? 0 : -1; });
-    const to = scene.view(i); move = { from: quiet || !cam ? to : cam, to, at: performance.now(), ms: quiet ? 1 : cam && Math.abs(cam.q - to.q) > .5 ? 1500 : 1150 }; if (all(i)) signs();
+    const to = scene.view(i); if (to.foot) sec.style.setProperty('--foot', Math.round(to.foot) + 'px'); move = { from: quiet || !cam ? to : cam, to, at: performance.now(), ms: quiet ? 1 : cam && Math.abs(cam.q - to.q) > .5 ? 1500 : 1150 }; if (all(i)) signs();
     scene.state(i, first); wake();
   }
 
@@ -163,19 +168,18 @@
   /* المشهد ثابت بمكانه، فالمسافة بتنقطع فورا والكاميرا هي اللي بتتحرّك */
   function to(i) { i = clamp(i, 0, END); const still = pinned(); scrollTo({ top: scrollY + TOP() + (i ? (i + (i === END ? .8 : .5)) / STOPS.length : 0) * span(), behavior: still ? 'instant' : 'smooth' }); if (still) track(); }
   function track() {
-    if (sec.classList.contains('still')) return;
     if (!landed && !covered() && TOP() <= 1) { landed = true; sec.classList.add('landed'); if (lit) scene.load(); go(active); }
     const i = run.folded || run.entering ? 0 : Math.min(END, Math.floor(clamp(-TOP() / span()) * STOPS.length)); if (i !== active) go(i); else if (!raf && seen()) wake();
   }
+  addEventListener('resize', () => { if (tall && active >= END) go(active); });      // شريط المتصفح طلع أو نزل
   addEventListener('scroll', track, { passive: true }); document.addEventListener('visibilitychange', wake);
-  run = steps(sec, { on: () => !sec.classList.contains('still'), pinned, total: STOPS.length, at: () => active, to, first: () => go(0, true), gap: 520 });
+  run = steps(sec, { on: () => true, pinned, total: STOPS.length, at: () => active, to, first: () => go(0, true), gap: 520 });
   /* تخطّي: بننط لآخر المشهد من غير ما يبين، والكاميرا بترجع عالعمارة كلها والصفحة بتكمّل */
   skip.onclick = () => { trip = performance.now() + 1600;           // trip: الهيرو ما بيتدخل لحد ما نوصل
     scrollTo({ top: scrollY + TOP() + span(), behavior: 'instant' }); track(); requestAnimationFrame(() => requestAnimationFrame(() => scrollTo({ top: scrollY + $('#projects').getBoundingClientRect().top, behavior: 'smooth' }))); };
 
   function size() {
-    if (sec.classList.contains('still')) return;
-    const b = pin.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(4.6e6 / Math.max(1, b.width * b.height))); W = b.width; H = b.height; safe = Math.min(H, $('.svc-svh', sec).offsetHeight);
+    const b = pin.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, root.classList.contains('lite') ? 1 : 2, Math.sqrt(4.6e6 / Math.max(1, b.width * b.height))); W = b.width; H = b.height; safe = Math.min(H, $('.svc-svh', sec).offsetHeight);
     tall = W / H < 1.05; sec.classList.toggle('tall', tall); sec.classList.toggle('wide', !tall);
     const c = $('.svc-copy', sec).getBoundingClientRect(); line = tall ? W : (root.dir === 'rtl' ? c.left - b.left : b.right - c.right) - 26;
     words = Math.max(...panels.slice(1, -1).map(p => p.offsetHeight)); drop = tall ? clamp(words - Math.max(...panels.filter((_, i) => inside(i)).map(p => p.offsetHeight)), 0, 96) : 0; sec.style.setProperty('--drop', drop + 'px'); if (tall) sec.style.setProperty('--floor', Math.round(Math.max(...STOPS.slice(1, -1).map((_, i) => scene.view(i + 1).floor))) + 'px');
@@ -185,14 +189,12 @@
   const btn = i => { const b = document.createElement('button'); b.type = 'button'; b.append(document.createElement('span')); b.onclick = () => to(i); return b; }, group = (...b) => { const d = document.createElement('div'); d.append(...b); return d; };
   doors.append(...ROOMS.map((_, k) => btn(stop('room', k)))); plan.append(group(...ROOMS.map((_, k) => btn(stop('room', k)))), group(...RINGS.map((_, k) => btn(stop('ring', k))))); sec.style.setProperty('--n', STOPS.length);
   function build() {
-    if (calm.matches) return panels.forEach(p => $$('a', p).forEach(a => a.removeAttribute('tabindex')));
     active = 0; cam = null; delete sec.dataset.played; landed = false; size(); track();
   }
-  const still = () => { sec.classList.toggle('still', calm.matches); sec.classList.remove('tall', 'wide'); build(); }; calm.addEventListener('change', still);
   new ResizeObserver(() => size()).observe(pin); document.fonts && document.fonts.ready.then(() => size());
-  refreshSvc = () => { if (!calm.matches) { size(); signs(); } };
+  refreshSvc = () => { size(); signs(); };
   /* الصور بتنزل بعد ما الهيرو يخلص تنزيل، أو أول ما الزائر يبلّش ينزل */
-  const load = () => { if (lit) return; lit = true; if (!sec.classList.contains('still')) { scene.load(); wake(); } };
+  const load = () => { if (lit) return; lit = true; scene.load(); wake(); };
   addEventListener('scroll', load, { once: true, passive: true }); document.readyState === 'complete' ? setTimeout(load, 600) : addEventListener('load', () => setTimeout(load, 600));
-  still();
+  build();
 })();

@@ -148,14 +148,17 @@
   /* ───────────── دقة الرسم حسب الجهاز ─────────────
      كل جهاز ببلّش بأعلى دقة (levels[0]). إذا الرسم بطّأ الشاشة بننزل درجة، وإذا النزول ما فرق (مثلا وضع توفير البطارية) بنرجع زي ما كنا.
      النتيجة بتنحفظ لباقي الزيارة. لتثبيت الدقة: data-quality="2" على القسم. */
+  /* متصفح بدون كرت شاشة (تسريع الرسوم مطفي): المعالج بيرسم كل إشي لحاله وبيعلّق. هيك جهاز بياخد الزجاج الخفيف والصورة العادية من الأول */
+  const weak = gl => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|basic render|software|warp/i.test(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); };
   function Pace(name, levels, fixed, set, hopeless) {
-    const key = 'q-' + name; let i = 0, n = 0, sum = 0, was = 0, before = 0, done = !!fixed;
+    const key = 'q-' + name; let i = 0, n = 0, sum = 0, was = 0, before = 0, stuck = 0, done = !!fixed;
     const keep = v => { done = true; try { sessionStorage.setItem(key, v); } catch (e) {} };
     try { const s = sessionStorage.getItem(key); if (!fixed && s !== null) { i = Math.min(levels.length - 1, +s || 0); done = true; } } catch (e) {}
     return { get level() { return +fixed || levels[i]; }, tick(now) {
-      if (done) return; const dt = now - was; was = now; if (dt <= 0 || dt > 500) return;
+      if (done) return; const dt = now - was; was = now; if (dt <= 0) return; if (dt > 500) { if (++stuck > 2 && dt < 4000 && !document.hidden && hopeless) { done = true; hopeless(); } return; } stuck = 0;      // لقطة كل نص ثانية ثلاث مرات ورا بعض: الجهاز علّق
       if (++n <= 8) return; sum += dt; if (n < 40 && sum < 1200) return;
       const avg = sum / (n - 8); n = sum = 0;
+      if (avg > 90 && before && hopeless) { done = true; return hopeless(); }
       if (before && avg > before * .9) { i--; keep(i); return set(levels[i]); }
       if (avg <= 24) return keep(i);
       if (i === levels.length - 1) { keep(i); if (avg > 60 && hopeless) hopeless(); return; }
@@ -278,13 +281,13 @@
 
   function GlassHero(opts) {
     const { hero, video, poster, title } = opts;
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const still = { matches: root.classList.contains('calm') };
     // المتصفح بيمنع قراءة الفيديو كـ texture لما تفتح الملف من جهازك مباشرة
     if (location.protocol === 'file:') return null;
     try { if (sessionStorage.getItem('q-plain')) { root.classList.add('lite'); return null; } } catch (e) {}      // الجهاز ما قدر عليها المرة الماضية
     const cv = document.createElement('canvas'); cv.className = 'hero-gl'; cv.setAttribute('aria-hidden', 'true');
-    const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
-    if (!gl) return null;
+    const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+    if (!gl || weak(gl)) { root.classList.add('lite'); return null; }
 
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
     const pr = gl.createProgram(), px = gl.createProgram(), pb = gl.createProgram();
@@ -483,5 +486,5 @@ write(x, el, base);
     return { x: (near + far) / 2 + (near - far) / 2 * c, y: Math.max(m + 60, cy + ay * Math.sin(2 * ph)), at: x => Math.acos(Math.max(-1, Math.min(1, (x - (near + far) / 2) / ((near - far) / 2)))) };
   }
 
-  window.Glass = { Pace, css: GlassCSS, hero: GlassHero, slab: GlassSlab, roam, ROAM, refractsInCSS };
+  window.Glass = { Pace, weak, css: GlassCSS, hero: GlassHero, slab: GlassSlab, roam, ROAM, refractsInCSS };
 })();

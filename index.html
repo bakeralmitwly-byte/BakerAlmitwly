@@ -15,10 +15,12 @@
 <meta name="theme-color" content="#24100a">
 <link rel="icon" type="image/png" href="Images/icon.png">
 <link rel="apple-touch-icon" href="Images/icon.png">
-<link rel="preload" as="image" href="Images/hero-poster.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="Images/hero-poster.jpg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/plexarabic-600.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/almarai-400.woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=25">
+<!-- الحركة: ويندوز بيطفّي الحركة لحاله عند ناس كثير عشان السرعة، فهناك الموقع بيضل كامل. وعلى باقي الأجهزة اللي طافيها بيشوف نفس الموقع بس بدون حركة الكاميرا (calm) -->
+<script>if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!/Windows/.test(navigator.userAgent))document.documentElement.classList.add('calm')</script>
+<link rel="stylesheet" href="css/site.css?v=27">
 <link rel="stylesheet" href="css/charter.css">
 <noscript><style>.ck{display:none!important}.spread{grid-template-rows:1fr!important;visibility:visible!important}</style></noscript>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9EQV1PLKMN"></script>
@@ -26,8 +28,11 @@
 </head>
 <body>
 
-<!-- جاري طبخ الفن: كرت عنوان زي بداية الأفلام، أول زيارة بس -->
-<div class="ck" id="cookLoader" role="status" aria-label="جاري طبخ الفن"><p class="ck-title"><span>جاري</span> <span>طبخ</span> <span>الفن</span></p></div>
+<!-- جاري طبخ الفن: كرت عنوان زي بداية الأفلام، والشيف (صاحب الموقع) بيحرّك الفيلم بالطنجرة. أول زيارة بس، وما بيستنى الصورة -->
+<div class="ck" id="cookLoader" role="status" aria-label="جاري طبخ الفن"><div class="ck-in">
+  <picture><source type="image/avif" srcset="Images/chef.avif"><img class="ck-chef" src="Images/chef-still.webp" width="480" height="600" alt="" fetchpriority="high" onload="this.classList.add('on')" onerror="this.remove()"></picture>
+  <p class="ck-title"><span>جاري</span> <span>طبخ</span> <span>الفن</span></p>
+</div></div>
 <script>(function(){var L=document.getElementById('cookLoader');try{if(sessionStorage.getItem('cooked'))return L.remove()}catch(e){}
 function on(){if(!L.dataset.t){L.dataset.t=Math.round(performance.now());L.classList.add('in')}}
 document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on();setTimeout(on,900)})()</script>
@@ -62,7 +67,7 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
       <a class="btn glass" data-gl href="#services"><span data-i18n="btn-view">خدماتي</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></a>
       <a class="btn glass wa" data-gl data-line="wa" href="#contact" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span data-i18n="btn-cta">تواصل معي</span></a>
       <i class="row-break" aria-hidden="true"></i>
-      <a class="cv-card glass" data-gl data-cv href="Baker_Almitwly_Creative_Director_CV.pdf" target="_blank" rel="noopener">
+      <a class="cv-card glass" data-gl data-cv href="Baker_Almitwly_Creative_Director_CV.pdf?v=27" target="_blank" rel="noopener">
         <svg class="file" viewBox="0 0 30 36" aria-hidden="true"><path d="M4.5 1.5h15l7 7v26h-22zM19.5 1.5v7h7"/><path d="M13.6 16.6a3.6 3.6 0 1 0 0 5.2M16.4 15.6l2.6 7.2 2.6-7.2"/><path d="M9 28.5h13"/></svg>
         <span class="cv-t" data-i18n="btn-cv">السيرة الذاتية</span><span class="cv-s" lang="en" dir="ltr">Baker Almitwly · Creative Director</span>
         <svg class="go" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4M10 4l-6 6 6 6"/></svg>
@@ -372,12 +377,12 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
       <a class="reel" data-yt="VEfb7e8pZIc" data-cuts="2" href="https://www.youtube.com/shorts/VEfb7e8pZIc" target="_blank" rel="noopener" aria-label="ريل 9"><img src="Images/yt/VEfb7e8pZIc.webp" alt="" width="720" height="1280" loading="lazy"></a>
       <a class="reel" data-yt="aaWVj2HVf8w" data-cuts="2" href="https://www.youtube.com/shorts/aaWVj2HVf8w" target="_blank" rel="noopener" aria-label="ريل 10"><img src="Images/yt/aaWVj2HVf8w.webp" alt="" width="720" height="1280" loading="lazy"></a>
     </div>
-    <div class="player screen" aria-hidden="true"><i class="done"></i></div>
-    <span class="play glass round" aria-hidden="true"><svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.8l10-6.8c.6-.4.6-1.2 0-1.6l-10-6.8c-.7-.5-1.6 0-1.6.8z"/></svg></span>
+    <div class="player screen"></div>
+    <span class="play glass round" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.8l10-6.8c.6-.4.6-1.2 0-1.6l-10-6.8c-.7-.5-1.6 0-1.6.8z"/></svg></span>
     <div class="reel-bar">
       <button class="skip glass" type="button" data-i18n-aria="reels-skip-all" aria-label="تخطّي الفيديوهات"><span data-i18n="reels-skip">تخطّي</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5 12 12l6.5-6.5M5.5 12.5 12 19l6.5-6.5"/></svg></button>
       <p class="reel-num" aria-live="polite"></p>
-      <div class="reel-keys"><button class="big glass round" type="button" data-i18n-aria="fs" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="snd glass round" type="button" data-i18n-aria="reels-sound" aria-label="الصوت" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></button></div>
+      <div class="reel-keys"><button class="big glass round" type="button" data-i18n-aria="fs" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     </div>
   </div></div>
 </section>
@@ -469,13 +474,13 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
   <div class="cv-panel">
     <div class="cv-head">
       <p><b lang="en">Baker Almitwly</b><span lang="en" dir="ltr">Creative Director &amp; Filmmaker</span></p>
-      <a class="cv-dl" href="Baker_Almitwly_Creative_Director_CV.pdf" download><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-3.5-3.5M10 13l3.5-3.5M3 17h14"/></svg><span data-i18n="cv-dl">تنزيل PDF</span></a>
+      <a class="cv-dl" href="Baker_Almitwly_Creative_Director_CV.pdf?v=27" download="Baker_Almitwly_CV.pdf"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-3.5-3.5M10 13l3.5-3.5M3 17h14"/></svg><span data-i18n="cv-dl">تنزيل PDF</span></a>
       <button type="button" class="cv-close" data-i18n-aria="cv-close" aria-label="سكّر"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 5L5 15M5 5l10 10"/></svg></button>
     </div>
     <div class="cv-body" dir="ltr">
       <p class="cv-tip" data-i18n="cv-tip">اكبس عالصفحة بتكبر</p>
-      <div class="cv-page"><img src="Images/cv/1.webp" alt="Baker Almitwly CV, page 1" width="1622" height="2293" loading="lazy"></div>
-      <div class="cv-page"><img src="Images/cv/2.webp" alt="Baker Almitwly CV, page 2" width="1622" height="2293" loading="lazy"><a href="mailto:bakeralmitwly@gmail.com" target="_blank" rel="noopener" aria-label="Email" style="left:10.09%;top:84.60%;width:18.52%;height:2.03%"></a><a data-line="wa" href="#contact" target="_blank" rel="noopener" aria-label="WhatsApp" style="left:10.09%;top:86.62%;width:11.84%;height:2.03%"></a><a href="https://www.linkedin.com/in/baker-almitwly-89204928b/" target="_blank" rel="noopener" aria-label="LinkedIn" style="left:10.09%;top:88.77%;width:10.21%;height:2.03%"></a><a href="https://www.instagram.com/almitwly/" target="_blank" rel="noopener" aria-label="Instagram" style="left:10.09%;top:90.48%;width:5.92%;height:2.03%"></a></div>
+      <div class="cv-page"><img src="Images/cv/1.webp?v=27" alt="Baker Almitwly CV, page 1" width="1622" height="2293" loading="lazy"><a href="mailto:bakeralmitwly@gmail.com" target="_blank" rel="noopener" aria-label="Email" style="left:12.98%;top:11.3%;width:18.56%;height:1.7%"></a><a href="https://www.linkedin.com/in/baker-almitwly-89204928b/" target="_blank" rel="noopener" aria-label="LinkedIn" style="left:15.02%;top:12.9%;width:29.73%;height:1.7%"></a><a href="https://www.instagram.com/almitwly/" target="_blank" rel="noopener" aria-label="Instagram" style="left:54.90%;top:12.9%;width:16.59%;height:1.7%"></a></div>
+      <div class="cv-page"><img src="Images/cv/2.webp?v=27" alt="Baker Almitwly CV, page 2" width="1622" height="2293" loading="lazy"></div>
     </div>
   </div>
 </dialog>
@@ -490,11 +495,11 @@ document.fonts?document.fonts.load('600 40px Display','جاري').then(on,on):on
   <div class="ch-hide" id="chApp"></div>
 </div>
 
-<script src="js/i18n.js?v=25"></script>
-<script src="js/glass.js?v=25"></script>
-<script src="js/site.js?v=25"></script>
-<script src="js/services.js?v=25"></script>
-<script src="js/portrait.js?v=25"></script>
+<script src="js/i18n.js?v=27"></script>
+<script src="js/glass.js?v=27"></script>
+<script src="js/site.js?v=27"></script>
+<script src="js/services.js?v=27"></script>
+<script src="js/portrait.js?v=27"></script>
 <script src="js/charter.js"></script>
 </body>
 </html>

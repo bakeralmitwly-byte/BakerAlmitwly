@@ -99,7 +99,6 @@ const T = {
     "en": "Flip through them like cards, up or sideways." },
   "reels-skip": { "ar": "تخطّي", "en": "Skip" },
   "reels-skip-all": { "ar": "تخطّي الفيديوهات", "en": "Skip the videos" },
-  "reels-sound": { "ar": "الصوت", "en": "Sound" },
   "fs": { "ar": "ملء الشاشة",
     "en": "Full screen" },
   "gel-clear": { "ar": "الأصل",
