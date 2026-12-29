@@ -5,30 +5,71 @@ root.classList.add('js');
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), mouse = matchMedia('(hover: hover) and (pointer: fine)');
 const digits = n => currentLang === 'ar' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
 const once = (el, fn, threshold = .3, rootMargin = '0px') => { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fn(); } }, { threshold, rootMargin }); el && o.observe(el); };
-let currentLang = 'ar', heroGlass = null, refreshStep = () => {}, refreshReel = () => {}, moveBead = () => {};
+let currentLang = 'ar', heroGlass = null, refreshStep = () => {}, refreshReel = () => {}, refreshSvc = () => {}, trip = 0, moveBead = () => {};
 
-/* عالكمبيوتر حركة سكرول وحدة = خطوة وحدة، بكروت الفيديوهات وبالدرج. تاتش باد الماك بيضل يبعث سكرول ثانية كاملة بعد ما ترفع إيدك،
-   فالحركة الجديدة بنعرفها يا إما بعد سكون، يا إما لما الدفعة تقوى فجأة. */
-let lastWheel = 0, force = 0, fresh = '';
-addEventListener('wheel', e => { const now = performance.now(), d = Math.max(Math.abs(e.deltaX), Math.abs(e.deltaY)); fresh = now - lastWheel > 160 ? 'quiet' : d > force * 1.5 + 12 ? 'push' : ''; lastWheel = now; force = d; }, { passive: true, capture: true });
-function wheelSteps(section, { on, pinned, total, at, to, gap, side }) {     // side: إذا موجودة، السحبة لجنب بتقلّب كمان
-  let mood = '', busy = 0, free;
-  section.addEventListener('wheel', e => {
+/* الأقسام اللي بتمشي خطوة خطوة (الخدمات، كروت الفيديوهات، الدرج). القاعدة وحدة للكل:
+   - لتحت: كل حركة = خطوة وحدة. لفّة ماوس، أو سحبة تاتش باد، أو سحبة إصبع. وإذا ضل يسكرول بتضل الخطوات تمشي.
+   - لفوق: ما في خطوات. من النص بيرجع مباشرة لأول خطوة، وبعدها بيطلع من القسم. وإذا القسم صار ورا الزائر بينطوي (.folded) لشاشة وحدة، فالطلوع بيمر عنه سكرول عادي.
+   live: هل الحركة من إيد الزائر، ولا بقايا الدفعة؟ التاتش باد بيضل يبعث حركة بتضعف لحالها ثانية كاملة. فأي إشي ما بيضعف هو إيد. */
+let lastWheel = 0, lastD = 0, lastV = 0, live = '', menu = false, sliding = 0;      // sliding: لإيمتى في حركة شغالة لنقطة محسوبة، فممنوع طول الصفحة يتغيّر
+addEventListener('wheel', e => {
+  const now = e.timeStamp, pause = now - lastWheel, d = Math.max(Math.abs(e.deltaX), Math.abs(e.deltaY)) * (e.deltaMode ? 33 : 1), v = d / Math.min(160, Math.max(8, pause)), fade = Math.exp(-pause / 900);
+  lastD *= fade; lastV *= fade; lastWheel = now; live = pause > 160 ? 'new' : d > lastD * 1.15 + 2 && v > lastV * 1.15 ? 'more' : ''; if (live) { lastD = d; lastV = v; }
+}, { passive: true, capture: true });
+addEventListener('click', e => { if (e.target.closest('a[href^="#"]:not([data-line])')) menu = true; }, true); addEventListener('touchstart', () => { menu = false; }, { passive: true, capture: true }); addEventListener('wheel', () => { menu = false; }, { passive: true, capture: true });
+/* box: العنصر اللي طوله هو مسافة الخطوات. pinned: القسم ثابت عالشاشة. to(i): روح على خطوة. first(): رجّع أول خطوة بدون حركة. gap: أقل وقت بين خطوتين.
+   side: إذا موجودة، السحبة لجنب بتقلّب للجهتين. own: القسم عنده تحريك إصبع خاص فيه. moving: في حركة شغالة */
+function steps(section, { box = section, on, pinned, total, at, to, first, gap, side, own, moving = () => false }) {
+  const me = { folded: false, entering: false }, END = total - 1, low = () => box.getBoundingClientRect().bottom;
+  let mood = '', busy = 0, began = 0, free, late = 0, idle, zone = -1, touching = false, lifted = -1e4, hand = null;
+  const step = dir => { began = performance.now(); busy = began + gap; to(dir > 0 ? Math.min(END, at() + 1) : 0); };
+  const grip = ms => { root.classList.add('hold'); clearTimeout(free); free = setTimeout(() => root.classList.remove('hold'), ms); };
+  function wheel(e) {
     const flat = side && Math.abs(e.deltaX) > Math.abs(e.deltaY), dir = flat ? -Math.sign(e.deltaX) * side() : Math.sign(e.deltaY);
     if (!on() || e.ctrlKey || !dir) return;
     if (!pinned()) { mood = ''; return; }
-    if (flat && (at() + dir < 0 || at() + dir >= total)) return e.preventDefault();
-    const now = performance.now();
-    if (!mood && fresh !== 'quiet') { mood = 'hold'; busy = now + 450; to(dir > 0 ? 0 : total - 1); }       // داخل بسرعة: وقّف عند أول خطوة
-    else if (!mood || (now > busy && fresh)) {
-      const n = at() + dir;
-      if (n < 0 || n >= total) mood = 'out'; else { mood = 'hold'; busy = now + gap; to(n); }
-    }
+    const i = at(), now = performance.now(), out = dir > 0 ? i >= END : i <= 0;
+    if (flat && out) return e.preventDefault();
+    const go = () => { if (!flat) return step(dir); began = now; busy = now + gap; to(i + dir); };
+    if (!mood && live !== 'new' && !out) { mood = 'hold'; began = now; busy = now + 380; to(0); }        // داخل بسرعة: وقّف عند أول خطوة
+    else if (now > busy && live) { if (out) mood = 'out'; else { mood = 'hold'; go(); } }
+    else if (live === 'new' && mood === 'hold' && now > began + 300 && !out) { clearTimeout(late); late = setTimeout(() => { if (pinned() && (dir > 0 ? at() < END : at() > 0)) step(dir); }, busy - now); }      // حركة جديدة والخطوة لسا ماشية: بتستنى دورها وما بتضيع
     if (mood !== 'hold') return;
-    if (e.cancelable) e.preventDefault(); else root.classList.add('hold');     // كروم ما بيسمح نوقف سكرول بلّش قبل القسم إلا هيك
-    clearTimeout(free); free = setTimeout(() => root.classList.remove('hold'), 180);
-  }, { passive: false });
-  addEventListener('scroll', () => { if (mood && !pinned()) { mood = ''; root.classList.remove('hold'); } }, { passive: true });
+    if (e.cancelable) e.preventDefault(); else grip(180);          // كروم ما بيسمح نوقف سكرول بلّش قبل القسم إلا هيك
+  }
+  for (const el of [section, $('.bar')]) el && el.addEventListener('wheel', wheel, { passive: false });
+  addEventListener('keydown', e => {
+    const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key], i = at(); if (!d || !on() || !pinned() || root.matches('.reading,.fulling') || $('dialog[open]') || (d > 0 ? i >= END : i <= 0)) return;
+    e.preventDefault(); if (!e.repeat || performance.now() > busy) step(d);
+  });
+  /* الإصبع: أي سحبة، قوية أو خفيفة، بتنقل خطوة وحدة */
+  if (!own) {
+    section.addEventListener('touchstart', e => { const t = e.touches[0]; hand = e.touches.length > 1 || !on() || !pinned() ? null : { x: t.clientX, y: t.clientY, dir: 0, done: false }; }, { passive: true });
+    section.addEventListener('touchmove', e => {
+      if (!hand || e.touches.length > 1) return; const dx = e.touches[0].clientX - hand.x, dy = e.touches[0].clientY - hand.y;
+      if (!hand.dir) { if (Math.hypot(dx, dy) < 5) return; const d = -Math.sign(dy); if (Math.abs(dx) > Math.abs(dy) || !e.cancelable || (d > 0 ? at() >= END : at() <= 0)) return hand = null; hand.dir = d; }
+      e.preventDefault(); if (!hand.done && -dy * hand.dir > 20) { hand.done = true; step(hand.dir); }
+    }, { passive: false });
+  }
+  /* الداخل من فوق بسحبة قوية بيوقف عند أول خطوة. وكبسات القائمة بتمر عادي */
+  function dock() {
+    const z = pinned() ? 0 : low() < innerHeight - 1 ? 1 : -1, from = zone; if (z) { zone = z; me.entering = false; return; }
+    if (!from || !on() || moving() || menu || mouse.matches || me.folded || performance.now() < trip) return; if (!touching && performance.now() - lifted > 4000) { zone = 0; return; }      // مش سحبة إصبع: تحديث الصفحة مثلا
+    if (touching) { me.entering = from < 0; return; }
+    zone = 0; me.entering = false; grip(160); to(0);
+  }
+  function fold(v) {
+    if (v === me.folded) return; const was = low(); root.style.overflowAnchor = 'none'; me.folded = v; box.classList.toggle('folded', v);
+    if (v) { scrollTo({ top: scrollY + low() - was, behavior: 'instant' }); first(); }        // اللي تحت بيضل مكانه بالزبط
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
+  }
+  const rest = () => { clearTimeout(idle); if (!me.folded && on() && low() <= 0) idle = setTimeout(() => { if (performance.now() < sliding) return rest(); if (!touching && low() <= 0) fold(true); }, 170); };
+  addEventListener('scroll', () => {
+    if (me.folded && (!on() || box.getBoundingClientRect().top >= -1)) fold(false);
+    if (mood && !pinned()) { mood = ''; clearTimeout(late); root.classList.remove('hold'); } dock(); rest();
+  }, { passive: true, capture: true });
+  addEventListener('touchstart', () => { touching = true; }, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => { touching = e.touches.length > 0; lifted = performance.now(); hand = null; dock(); rest(); }, { passive: true });
+  return me;
 }
 
 /* ───────── اللغة ───────── */
@@ -41,7 +82,7 @@ function setLang(lang) {
   $$('[data-i18n-aria]').forEach(el => { const t = T[el.dataset.i18nAria]; if (t) el.setAttribute('aria-label', t[lang]); });
   const b = $('.lang'); b.textContent = lang === 'ar' ? 'EN' : 'عربي'; b.lang = lang === 'ar' ? 'en' : 'ar';
   b.setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التبديل للعربي');
-  roles(); refreshStep(); refreshReel(); requestAnimationFrame(() => { moveBead(); heroGlass && heroGlass.retitle(); });
+  roles(); refreshStep(); refreshReel(); refreshSvc(); requestAnimationFrame(() => { moveBead(); heroGlass && heroGlass.retitle(); });
   try { localStorage.setItem('lang', lang); } catch (e) {}
 }
 /* سطر الكتاب الصغير فيه "أ | ب": كل جزء لحاله، عشان عالتلفون ينزلوا تحت بعض بدون الخط */
@@ -75,7 +116,7 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
   if (!v.src && !v.dataset.skip) v.src = v.dataset.src; if (v.src) play();        // المصدر بينختار بـ index.html عشان التنزيل يبلّش بكير
 
   const name = $('.topbar-name'), landed = () => { name.classList.remove('gulp'); void name.offsetWidth; name.classList.add('gulp'); };
-  const wrap = $('.shelf .wrap');
+  const wrap = $('.svc-pin');
   heroGlass = Glass.hero({ hero, video: v, poster: v.poster, title, landed, lost: () => { heroGlass = null; onScroll(); } });
   if (heroGlass) heroGlass.run(true);
 
@@ -97,7 +138,7 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
     if (on === onScreen) return; onScreen = on;
     if (on) { hero.classList.remove('covered'); v.play().catch(() => {}); heroGlass && heroGlass.run(true); }
     else (function end() {                                     // بنوقّف الهيرو بس لما الانتقال يخلص فعلا، حتى لو الجهاز بطيء
-      if (onScreen) return; if (heroGlass && !document.hidden && heroGlass.shown < 1) return void setTimeout(end, 60);
+      if (onScreen) return; if (far() && heroGlass && !document.hidden && heroGlass.shown < 1) return void setTimeout(end, 60);
       v.pause(); heroGlass && heroGlass.run(false); hero.classList.toggle('covered', !document.hidden);
     })();
     inert(on);
@@ -113,10 +154,10 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
 
   // الانتقال ما بيضل معلّق بالنص: لما السكرول يوقف بيكمّل، أو بيرجع مكانه
   let touch = false, was = 0, down = true, idle;
-  const settle = () => { const T = far(), y = scrollY; if (T && !touch && y > 1 && y < T - 1) scrollTo({ top: (down ? y > T * .1 : y > T * .9) ? T : 0, behavior: 'smooth' }); };
+  const settle = () => { if (performance.now() < trip) return idle = setTimeout(settle, 200); const T = far(), y = scrollY; if (T && !touch && y > 1 && y < T - 1) scrollTo({ top: (down ? y > 16 : y > T - 16) ? T : 0, behavior: 'smooth' }); };
   addEventListener('touchstart', () => { touch = true; }, { passive: true });
-  ['touchend', 'touchcancel'].forEach(t => addEventListener(t, () => { touch = false; clearTimeout(idle); idle = setTimeout(settle, 260); }, { passive: true }));
-  addEventListener('scroll', () => { if (scrollY !== was) down = scrollY > was; was = scrollY; clearTimeout(idle); idle = setTimeout(settle, 200); }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(t => addEventListener(t, () => { touch = false; clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true }));
+  addEventListener('scroll', () => { if (scrollY !== was) down = scrollY > was; was = scrollY; clearTimeout(idle); idle = setTimeout(settle, 120); }, { passive: true });
 
   // بدون WebGL (مثلا لما تفتح الملف من جهازك): العدسة نفسها بس بـ CSS، وبنفس الجولة
   const lens = $('.hero-lens');
@@ -142,7 +183,7 @@ function toggleLang() { setLang(currentLang === 'ar' ? 'en' : 'ar'); }
 /* ───────── الشريط: لون النص بيتأقلم مع اللي وراه + الخرزة ───────── */
 (function () {
   const chrome = $$('[data-chrome]'), tones = $$('[data-tone]'), bead = $('.bead'), links = $$('.tabs a');
-  const targets = links.map(a => $(a.getAttribute('href'))), rooms = targets.map(t => t.closest('section') || $('.shelf'));
+  const targets = links.map(a => $(a.getAttribute('href'))), rooms = targets.map(t => t.closest('section') || $('.svc'));
   let active = -1, queued = false;
   moveBead = () => { const a = links[active]; bead.style.opacity = a ? 1 : 0; if (a) { bead.style.width = a.offsetWidth + 'px'; bead.style.transform = `translateX(${a.offsetLeft}px)`; } };
   function update() {
@@ -173,11 +214,50 @@ $$('.spine').forEach(btn => btn.addEventListener('click', () => {
 
 once($('.book:nth-child(2)'), () => $('.stack').classList.add('hint'), .9);
 
+/* شخصيته فوق أول كتاب: فايز، وماسك الشيك وشريط الفيلم. بيكون بيطّلع عالشيك، بيرفع راسه لما الزائر يوصل، بيبتسم وبيرمش، وبيرجع. الجسم صورة وحدة والراس 20 لقطة */
+function alive(him, name, X, Y, W, H, wait, stay, more) {
+  const cv = $('canvas', him), g = cv.getContext('2d'), UP = 18, SHUT = 19;
+  let body, heads, f = 0, goal = 0, raf = 0, was = 0, shut = 0, rest;
+  const face = n => g.drawImage(heads, n % 10 * W, (n / 10 | 0) * H, W, H, X, Y, W, H);
+  function draw() { g.clearRect(0, 0, cv.width, cv.height); g.drawImage(body, 0, 0); if (more) more.draw(g); if (!heads) return; g.clearRect(X, Y, W, H); face(shut ? SHUT : Math.round(f)); }
+  const wake = () => { if (!raf) raf = requestAnimationFrame(t => { was = t - 16; step(t); }); };
+  function step(t) { raf = 0; const d = Math.min(50, t - was) / 48; was = t; f = Math.abs(goal - f) <= d ? goal : f + Math.sign(goal - f) * d; draw(); if (f !== goal) raf = requestAnimationFrame(step); }
+  const blink = () => { if (goal !== UP) return; if (f < UP) return void setTimeout(blink, 250); shut = 1; draw(); setTimeout(() => { shut = 0; draw(); }, 120); };
+  function greet(ms) { if (!heads || calm.matches) return; goal = UP; wake(); clearTimeout(rest); setTimeout(blink, 1500); rest = setTimeout(() => { goal = 0; wake(); }, ms); }
+  const get = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+  once(him, () => get(`Images/me/${name}.webp`).then(i => { body = i; draw(); return get(`Images/me/${name}-head.webp`); }).then(i => { heads = i; draw(); once(him, () => { him.classList.add('up'); if (more) more.go(draw); setTimeout(greet, wait, stay); }, .7); }), 0, '900px 0px');
+  return greet;
+}
+{
+  const him = $('.winner'), hey = alive(him, 'prize', 232, 41, 197, 259, 900, 5200);
+  $('i', him).addEventListener('pointerenter', () => hey(3200)); $('i', him).addEventListener('click', () => hey(3200));
+}
+/* البيجو: بتدخل على حافة الصورة وعجالها بتلف قد المسافة اللي مشتها، وبتوقف. b: مكان كل عجل، ونصف قطره، وعدد اللقطات بين كل برمقين */
+function wheels(him, [R, N, ...b]) {
+  const cv = $('canvas', him), sheet = new Image(); let n = 0;
+  return {
+    draw(g) { if (sheet.naturalWidth) for (let i = 0, y = 0; i < b.length; y += b[i + 3], i += 4) { const [X, Y, W, H] = b.slice(i, i + 4); g.clearRect(X, Y, W, H); g.drawImage(sheet, n * W, y, W, H, X, Y, W, H); } },
+    go(draw) {
+      if (calm.matches) return;
+      const from = cv.clientWidth * .24, turn = 360 / 5 / N, r = R * cv.clientWidth / cv.width; let t0;
+      const step = t => { t0 ??= t; const k = Math.min(1, (t - t0) / 1700), x = from * (1 - k) ** 3; n = Math.floor((from - x) / r * 57.3 / turn) % N; cv.style.transform = k < 1 ? `translateX(${x.toFixed(1)}px)` : ''; draw(); if (k < 1) requestAnimationFrame(step); };
+      cv.style.transform = `translateX(${from}px)`; sheet.onerror = () => { cv.style.transform = ''; };
+      sheet.onload = () => requestAnimationFrame(step); sheet.src = `Images/me/${him.dataset.me}-wheels.webp`;
+    }
+  };
+}
+/* وجوا كل كتاب إله مجسّم بلبس الشغل نفسه. صورته ما بتنزل إلا لما الكتاب ينفتح */
+$$('.crew').forEach(him => {
+  const car = him.dataset.wheels, hey = alive(him, him.dataset.me, ...him.dataset.head.split(',').map(Number), car ? 1900 : 1000, 5200, car && wheels(him, car.split(',').map(Number)));
+  $('i', him).addEventListener('pointerenter', () => hey(3200)); $('i', him).addEventListener('click', () => hey(3200));
+});
+
 /* ───────── صور الكواليس: بتطلع وهي داخلة، وبتميل مع الماوس، واللمعة بتلحقه ───────── */
 (function () {
   const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); seen.unobserve(e.target); } }), { threshold: .12 });
   $$('.shot').forEach(s => {
     seen.observe(s);
+    if (s.classList.contains('under')) return;                                  // هاي هو ماسكها، فما بتميل مع الماوس
     s.addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse' || calm.matches) return;
       const r = s.parentElement.getBoundingClientRect(), x = e.clientX - r.left - s.offsetLeft, y = e.clientY - r.top - s.offsetTop, w = s.offsetWidth, h = s.offsetHeight;
@@ -232,7 +312,7 @@ once($('.book:nth-child(2)'), () => $('.stack').classList.add('hint'), .9);
     const s = document.createElement('span'); s.className = 'shots'; s.append($('img', c)); for (let k = 1; k <= +c.dataset.cuts; k++) { const m = new Image(); m.className = 'cut'; m.alt = ''; m.dataset.src = `Images/yt/${c.dataset.yt}-${k}.webp`; s.append(m); }
     c.append(s, Object.assign(document.createElement('span'), { className: 'far' }));
   });
-  let W = 0, H = 0, wide = false, step = 1, cw = 0, pos = 0, cur = -1, dir = 1;
+  let W = 0, H = 0, wide = false, step = 1, cw = 0, pos = 0, cur = -1, run = {};
 
   const home = () => lane.getBoundingClientRect().top, len = () => step * (N - 1), pinned = () => home() <= 1 && lane.getBoundingClientRect().bottom >= innerHeight - 1;
   function fit() {
@@ -244,7 +324,7 @@ once($('.book:nth-child(2)'), () => $('.stack').classList.add('hint'), .9);
   }
   function draw() {
     const top = home(); if (top > innerHeight * 1.2 || top < -len() - innerHeight * 1.2) return away();
-    const was = pos; pos = clamp(-top / step, 0, N - 1); if (Math.abs(pos - was) > .004) { dir = pos > was ? 1 : -1; if (pos > .5) view.classList.add('moved'); skip.classList.toggle('up', dir < 0); }
+    pos = run.folded ? 0 : clamp(-top / step, 0, N - 1); if (pos > .5) view.classList.add('moved');
     head.style.opacity = wide ? clamp(1 - pos * 2.5) : '';      // العنوان جنب الكروت بيفضّي مكانه للكرت اللي بيمر
     const s = side(), A = cw * (wide ? 1.75 : .62), q = wide ? .42 : .6;
     cards.forEach((c, i) => {
@@ -307,38 +387,27 @@ once($('.book:nth-child(2)'), () => $('.stack').classList.add('hint'), .9);
 
   /* الحركة: عالكمبيوتر حركة سكرول = فيديو. عالتلفون الإصبع بيحرّك الكاميرا، وأي سحبة حتى لو قصيرة بتودّي للي بعده */
   let tw = 0, aim = 0, raf = 0, rest = 0, down = false, running = false, hand = null;
-  const jump = y => scrollTo({ top: y, behavior: 'instant' }), halt = () => { cancelAnimationFrame(tw); tw = 0; running = false; };
+  const jump = y => scrollTo({ top: y, behavior: 'instant' }), halt = () => { cancelAnimationFrame(tw); tw = 0; running = false; sliding = 0; };
   function glide(y, ms, curve = k => 1 - Math.pow(1 - k, 4)) {
-    halt(); if (calm.matches) return jump(y); const a = scrollY, t0 = performance.now();
+    halt(); if (calm.matches) return jump(y); const a = scrollY, t0 = performance.now(); sliding = t0 + ms + 80;
     const f = n => { const k = clamp((n - t0) / ms); jump(a + (y - a) * curve(k)); if (k < 1) tw = requestAnimationFrame(f); else halt(); }; tw = requestAnimationFrame(f);
   }
   const to = (i, ms = 640) => { aim = clamp(i, 0, N - 1); glide(scrollY + home() + aim * step, ms); }, at = () => tw && !running ? aim : Math.round(pos);
-  // تخطّى: الكروت الباقية بتتقلّب بسرعة ورا بعض، وبتطلع عالقسم اللي بعده (أو اللي قبله إذا الزائر طالع لفوق)
-  skip.onclick = () => {
-    const up = dir < 0, y = scrollY + (up ? section.getBoundingClientRect().top - innerHeight * .55 : section.nextElementSibling.getBoundingClientRect().top), left = up ? pos : N - 1 - pos;
-    glide(y, 900 + 85 * left, k => k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2); running = true;
-  };
+  // تخطّى: الكروت الباقية بتتقلّب بسرعة ورا بعض، وبتطلع عالقسم اللي بعده
+  skip.onclick = () => { glide(scrollY + section.nextElementSibling.getBoundingClientRect().top, 900 + 85 * (N - 1 - pos), k => k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2); running = true; };
+  const back = () => to(0, Math.min(900, 420 + 50 * pos));          // لفوق: كل الكروت بترجع مرة وحدة لأول فيديو
   const settle = () => { clearTimeout(rest); rest = setTimeout(() => { if (tw || down || !pinned()) return; const i = Math.round(pos); if (Math.abs(home() + i * step) > 2) to(i, 420); }, 170); };
-  addEventListener('scroll', () => { raf = raf || requestAnimationFrame(() => { raf = 0; draw(); }); dock(); settle(); }, { passive: true });
-  wheelSteps(section, { on: () => true, pinned, total: N, at, to, gap: 420, side });
+  addEventListener('scroll', () => { raf = raf || requestAnimationFrame(() => { raf = 0; draw(); }); settle(); }, { passive: true });
+  run = steps(section, { box: lane, on: () => true, pinned, total: N, at, to: i => i ? to(i) : back(), first: draw, gap: 420, side, own: true, moving: () => tw });
   addEventListener('wheel', () => { if (running && !pinned()) halt(); }, { passive: true });
-  // عالتلفون: سحبة قوية من فوق بتوقف عند أول فيديو، ومن تحت عند آخر فيديو. بس كبسات القائمة بتمر عادي
-  let zone = -1, menu = false;
-  const edge = () => home() > 1 ? -1 : pinned() ? 0 : 1;
-  function dock() {
-    const now = edge(), from = zone; if (now) { zone = now; return; } if (!from || down || tw || menu || mouse.matches) return;
-    zone = 0; root.classList.add('hold'); to(from < 0 ? 0 : N - 1, 420); setTimeout(() => root.classList.remove('hold'), 160);
-  }
-  addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) menu = true; }, true);
-  addEventListener('touchstart', () => { down = true; menu = false; halt(); }, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => { down = e.touches.length > 0; dock(); settle(); }, { passive: true });
+  addEventListener('touchstart', () => { down = true; halt(); }, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => { down = e.touches.length > 0; settle(); }, { passive: true });
   view.addEventListener('touchstart', e => { const t = e.touches[0]; hand = e.touches.length > 1 || !pinned() ? null : { x: t.clientX, y: t.clientY, at: scrollY, i: Math.round(pos), go: 0, on: false }; }, { passive: true });
   view.addEventListener('touchmove', e => {
     if (!hand || e.touches.length > 1) return; const dx = e.touches[0].clientX - hand.x, dy = e.touches[0].clientY - hand.y;
-    if (!hand.on) { if (Math.hypot(dx, dy) < 5) return; hand.flat = Math.abs(dx) > Math.abs(dy); const n = hand.i + (hand.flat ? Math.sign(dx) * side() : -Math.sign(dy)); if (!e.cancelable || n < 0 || n >= N) return hand = null; hand.on = true; }
-    e.preventDefault(); hand.go = hand.flat ? dx * side() / cw * step : -dy; jump(hand.at + clamp(hand.go, -step, step));
+    if (!hand.on) { if (Math.hypot(dx, dy) < 5) return; hand.flat = Math.abs(dx) > Math.abs(dy); const n = hand.i + (hand.flat ? Math.sign(dx) * side() : -Math.sign(dy)); if (!e.cancelable || n < 0 || n >= N) return hand = null; hand.on = true; hand.up = !hand.flat && dy > 0; }
+    e.preventDefault(); if (hand.up) { if (!hand.gone && dy > 20) { hand.gone = true; back(); } return; } hand.go = hand.flat ? dx * side() / cw * step : -dy; jump(hand.at + clamp(hand.go, -step, step));
   }, { passive: false });
-  for (const t of ['touchend', 'touchcancel']) view.addEventListener(t, () => { if (hand && hand.on) to(hand.i + (Math.abs(hand.go) > 26 ? Math.sign(hand.go) : 0), 460); hand = null; }, { passive: true });
-  addEventListener('keydown', e => { const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key], n = at() + d; if (!d || !pinned() || root.matches('.reading,.fulling') || $('dialog[open]') || n < 0 || n >= N) return; e.preventDefault(); to(n); });
+  for (const t of ['touchend', 'touchcancel']) view.addEventListener(t, () => { if (hand && hand.on && !hand.up) to(hand.i + (Math.abs(hand.go) > 26 ? Math.sign(hand.go) : 0), 460); hand = null; }, { passive: true });
   let rw = 0; addEventListener('resize', () => { if (innerWidth !== rw || mouse.matches) { rw = innerWidth; fit(); } }); rw = innerWidth; fit(); refreshReel();
 })();
 
@@ -401,6 +470,13 @@ once($('.book:nth-child(2)'), () => $('.stack').classList.add('hint'), .9);
   const draw = () => slabs.forEach(g => Glass.slab($('canvas', g), photo, g.dataset.tint));
   once($('.slabs'), () => photo.complete && photo.naturalWidth ? draw() : photo.addEventListener('load', draw, { once: true }), 0);
 })();
+
+/* ───────── الرقم ─────────
+   ما بينكتب ولا بمكان بالصفحة: بيتركّب لحظة الكبسة وبس. لتغييره: أجزاء الرقم من الآخر للأول */
+const LINE = ['2787', '9911', '9627'];
+$$('[data-line]').forEach(a => ['click', 'auxclick'].forEach(t => a.addEventListener(t, () => {
+  const home = a.getAttribute('href'), n = [...LINE].reverse().join(''); a.href = a.dataset.line === 'tel' ? 'tel:+' + n : 'https://wa.me/' + n; setTimeout(() => a.setAttribute('href', home), 0);
+})));
 
 /* ───────── لمبة الفكرة ───────── */
 once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
@@ -474,19 +550,19 @@ once($('.bulb'), () => $('.bulb').classList.add('on'), 1);
     text.classList.add('swap'); clearTimeout(swap); swap = setTimeout(() => { words(); text.classList.remove('swap'); }, 260);
   }
   once(cv, () => { seen = true; go(active, true); }, .45);         // القعدة بتنزل لما الزائر يوصل، مش قبل
-  const home = () => section.getBoundingClientRect().top;
+  let climb = {}; const home = () => section.getBoundingClientRect().top;
   const pinned = () => home() <= 1 && section.getBoundingClientRect().bottom >= innerHeight - 1;
   addEventListener('scroll', () => {
-    if (!scrolly()) return;
+    if (!scrolly() || climb.folded) return;
     const p = Math.max(0, Math.min(1, -home() / (section.offsetHeight - innerHeight))), i = Math.min(TOTAL - 1, Math.floor(p * TOTAL));
     if (i !== active) go(i);
   }, { passive: true });
   function to(i) {
     i = Math.max(0, Math.min(TOTAL - 1, i));
     if (!scrolly()) return go(i);
-    scrollTo({ top: scrollY + home() + (i + .5) / TOTAL * (section.offsetHeight - innerHeight), behavior: 'smooth' });
+    scrollTo({ top: scrollY + home() + (i + .5) / TOTAL * (i ? 1 : 0) * (section.offsetHeight - innerHeight), behavior: pinned() ? 'instant' : 'smooth' }); if (pinned() && i !== active) go(i);
   }
-  wheelSteps(section, { on: scrolly, pinned, total: TOTAL, at: () => active, to, gap: 600 });
+  climb = steps(section, { on: scrolly, pinned, total: TOTAL, at: () => active, to, first: () => go(0, true), gap: 520 });
   let aim = null, tired;                                          // كبستين ورا بعض بسرعة = خطوتين
   const by = d => { const n = (aim === null ? active : aim) + d; if (n < 0 || n >= TOTAL) return lamp(d, 260); lamp(d, 3000); aim = n; clearTimeout(tired); tired = setTimeout(() => { aim = null; }, 900); to(n); };
   up.onclick = () => by(1); down.onclick = () => by(-1);

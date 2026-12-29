@@ -7,7 +7,7 @@
       بنولّد خريطة إزاحة SVG على قياس العنصر فبينكسر أي إشي وراه.
       على Safari / Firefox (ما بيدعموها) بيضل blur مع لمعة الحافة.
    2) GlassHero → فيديو الهيرو بينرسم WebGL، فالانكسار شغال على كل
-      المتصفحات بما فيها الآيفون، والعدسة بتندمج مع الأزرار لما تقرب.
+      المتصفحات بما فيها الآيفون: قطرات زجاج سائل بتندمج مع بعض ومع الأزرار.
 
    للتعديل السريع: IOR (قوة الانكسار)، و data-bezel / data-depth على العنصر.
    ════════════════════════════════════════════════════════════════ */
@@ -173,7 +173,6 @@
   uniform vec2 R, VS, LD; uniform float D, WIPE, WDIR, LAB, SM;
   uniform sampler2D V, X;
   uniform vec4 S[8]; uniform float SR[8]; uniform int N;
-  uniform vec3 L;
   out vec4 o;
 
   vec2 cover(vec2 p){ float s = max(R.x/VS.x, R.y/VS.y); vec2 z = VS*s; return (p-(R-z)*.5)/z; }
@@ -191,7 +190,9 @@
   vec4 ink(vec3 c, vec2 p){ return vec4(LAB > 0. ? mix(c, vec3(1.,.985,.955), LAB*textureLod(X, p/R, 0.).g) : c, 1.); }`;
   const BASE = SCENE + `
   void main(){ vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y); o = ink(scene(p, 0.), p); }`;
-  const FRAG = SCENE + `
+  /* الزجاج السائل: ست قطرات (Q) بتلزق ببعض وبالأزرار لما تقرب، وبتنفصل لما تبعد */
+  const DROPS = 6, FRAG = SCENE + `
+  uniform vec4 Q[${DROPS}];
   vec3 frosted(vec2 p){
     float k = 5.*D;
     return (scene(p,2.6)*2. + scene(p+vec2(k,k*.4),2.6) + scene(p+vec2(-k*.4,k),2.6) + scene(p+vec2(-k,-k*.4),2.6) + scene(p+vec2(k*.4,-k),2.6))/6.;
@@ -199,14 +200,14 @@
 
   float box(vec2 p, vec4 s, float r){ vec2 q = abs(p-s.xy)-s.zw+r; return min(max(q.x,q.y),0.)+length(max(q,0.))-r; }
   float pills(vec2 p){ float d = 1e5; for(int i=0;i<N;i++) d = min(d, box(p,S[i],SR[i])); return d; }
-  float drop(vec2 p){ return length(p-L.xy)-L.z; }
+  float melt(float a, float b, float k){ float h = max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
+  float drops(vec2 p){ float d = 1e5; for(int i=0;i<${DROPS};i++) d = melt(d, length(p-Q[i].xy)-Q[i].z, 46.*D); return d; }
   float K(){ return 34.*D; }
-  /* دمج سائل: العدسة بتلزق بالزر لما تقرب منه */
-  float field(vec2 p){ float a = pills(p), b = drop(p), k = K(), h = max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
+  float field(vec2 p){ return melt(pills(p), drops(p), K()); }
 
   void main(){
     vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y);
-    float d = field(p);
+    float d = field(p); if(d > 64.*D) discard;                    // بعيد عن الزجاج وظله: الصورة مرسومة أصلا
     vec3 outer = d > -1.5*D ? scene(p, 0.) : vec3(0.);
     if(d > -1.) outer *= 1. - .34*exp(-max(field(p-vec2(0.,7.*D)),0.)/(15.*D));
     if(d > 1.){ o = ink(outer, p); return; }
@@ -215,28 +216,31 @@
     vec2 g = vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)), field(p+vec2(0.,e))-field(p-vec2(0.,e)));
     g /= max(length(g), 1e-4);
 
-    float w = clamp(.5+.5*(pills(p)-drop(p))/K(), 0., 1.);        // 1 = جوا العدسة، 0 = جوا الزر
-    float bezel = mix(15.*D, L.z*.46, w), depth = mix(24.*D, L.z*.62, w);
+    float w = clamp(.5+.5*(pills(p)-drops(p))/K(), 0., 1.);       // 1 = جوا القطرات، 0 = جوا الزر
+    float sw = 0., sr = 0.;                                       // حجم القطرة القريبة بيحدد سماكة الزجاج
+    for(int i=0;i<${DROPS};i++){ float k = exp(-max(length(p-Q[i].xy)-Q[i].z,-Q[i].z)/(14.*D)); sw += k; sr += k*Q[i].z; }
+    float size = sr/max(sw,1e-4), bezel = mix(15.*D, size*.62, w), depth = mix(24.*D, size*.95, w);
     float t = clamp(-d/bezel, .015, 1.), u = 1.-t, u4 = u*u*u*u;
     float h = pow(1.-u4, .25), slope = u*u*u/pow(max(1.-u4,1e-4), .75)*depth/bezel;
     vec3 n = normalize(vec3(g*slope, 1.)), r = refract(vec3(0.,0.,-1.), n, 1./${IOR.toFixed(2)});
     vec2 off = r.xy/max(-r.z,.2)*(h*depth+depth*.6);
-    vec2 q = mix(p, L.xy+(p-L.xy)*.66, w*h);                      // العدسة بتكبّر
 
-    float drops = smoothstep(.35,.75,w); vec3 c = vec3(0.);       // كل بكسل بيحسب بس نوع الزجاج اللي هو فيه
-    if(drops < 1.){
+    float wet = smoothstep(.35,.75,w); vec3 c = vec3(0.);         // كل بكسل بيحسب بس نوع الزجاج اللي هو فيه
+    if(wet < 1.){
       vec3 frost = frosted(p+off); float lum = dot(frost, vec3(.299,.587,.114));
       c = mix(vec3(lum), frost, 1.35)*mix(.78,.5,smoothstep(.35,.9,lum))+.045;
     }
-    if(drops > 0.){
-      vec3 clear = vec3(scene(q+off*.94,1.).r, scene(q+off,1.).g, scene(q+off*1.06,1.).b);
-      c = mix(c, clear*1.06+.015, drops);
+    if(wet > 0.){
+      vec3 clear = vec3(scene(p+off*.92,.8).r, scene(p+off,.8).g, scene(p+off*1.08,.8).b);
+      c = mix(c, clear*1.38+.03, wet);
     }
 
-    float li = dot(g, normalize(LD));
+    vec2 ld = normalize(LD); float li = dot(g, ld);
     float rim = smoothstep(2.3*D, .3*D, abs(d+1.4*D));
     c += rim*(.14 + .85*pow(max(li,0.),3.) + .5*pow(max(-li,0.),4.));
     c += pow(u,5.)*(.05+.13*max(li,0.));
+    c += wet*(pow(u,1.5)*(.34*pow(max(li,0.),2.)+.20*pow(max(-li,0.),3.)) - .22*pow(u,2.5)*(1.-abs(li)));     // جسم القطرة
+    c += wet*vec3(1.,.98,.95)*.95*smoothstep(.10,.0,length(g*u-ld*.52));                                       // نقطة الضو عليها
     o = ink(mix(c, outer, smoothstep(-.8*D, .8*D, d)), p);
   }`;
 
@@ -292,7 +296,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const U = {}, UB = {}; ['R', 'VS', 'LD', 'D', 'WIPE', 'WDIR', 'LAB', 'SM', 'V', 'X', 'S', 'SR', 'N', 'L'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); UB[k] = gl.getUniformLocation(pb, k); });
+    const U = {}, UB = {}; ['R', 'VS', 'LD', 'D', 'WIPE', 'WDIR', 'LAB', 'SM', 'V', 'X', 'S', 'SR', 'N', 'Q'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); UB[k] = gl.getUniformLocation(pb, k); });
     gl.useProgram(pb); gl.uniform1i(UB.V, 0); gl.uniform1i(UB.X, 1); gl.useProgram(pr);
     const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -305,7 +309,7 @@
     video.after(cv);
 
     let W = 0, H = 0, D = 1, src = [16, 9], dead = false, running = false, raf = 0, shapes = [], fresh = false, last = 0;
-    const lens = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, base: 90, held: 0, ph: -1 };
+    const lens = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, base: 90, held: 0, ph: -1 }, drops = [], Q = new Float32Array(DROPS * 4); let tm = 0;
     const touch = matchMedia('(hover: none)').matches, wrap = document.querySelector('.shelf .wrap'); let fx = null, beat = 0;
     const pace = Pace('hero', touch ? [2, 1.5, 1.2] : [2, 1.5, 1.1], hero.dataset.quality, () => resize(), () => { try { sessionStorage.setItem('q-plain', 1); } catch (e) {} root.classList.add('lite'); fail(); });
     let intro = 0;    // 0 مخفي → 1 ظاهر
@@ -349,16 +353,29 @@ write(x, el, base);
       D = Math.min(devicePixelRatio || 1, pace.level, Math.sqrt(4.2e6 / (W * H)));
       cv.width = Math.round(W * D); cv.height = Math.round(H * D); gl.viewport(0, 0, cv.width, cv.height);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      lens.base = Math.max(30, Math.min(W * .036, H * .06, 50));
+      lens.base = Math.max(30, Math.min(W * .036, H * .06, 50)) * 1.05;
       if (!lens.x) { lens.x = lens.tx = W * .5; lens.y = lens.ty = H * .4; }
       drawTitle(); wake();
+    }
+
+    /* القطرات: الأولى هي اللي بتمشي (lens)، والباقي بيدوروا حواليها: مرة لازقين فيها ومرة بعيد. بيرجع المساحة اللي لازم تنرسم */
+    const SIZE = [1, .66, .50, .40, .30, .23];
+    function pour(dt) {
+      if (!still.matches) tm += dt; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+      for (let i = 0; i < DROPS; i++) {
+        const q = drops[i] || (drops[i] = { x: lens.x, y: lens.y }), turn = tm * (.55 + .13 * i) * (i % 2 ? 1 : -1) + i * 2.1, f = i ? 1 - Math.exp(-dt * (4.4 - i * .42)) : 1;
+        const far = i ? lens.r * (.9 + 1.9 * Math.pow(.5 + .5 * Math.sin(tm * (.42 + .05 * i) + i * 1.9), 1.6)) : 0, r = lens.r * SIZE[i] * (1 + .05 * Math.sin(tm * 1.7 + i));
+        q.x += (lens.x + Math.cos(turn) * far * 1.25 - q.x) * f; q.y += (lens.y + Math.sin(turn) * far - q.y) * f; Q.set([q.x * D, q.y * D, r * D, 0], i * 4);
+        a = Math.min(a, q.x - r); b = Math.min(b, q.y - r); c = Math.max(c, q.x + r); d = Math.max(d, q.y + r);
+      }
+      return { a: a - 58, b: b - 58, c: c + 58, d: d + 65, in: [] };
     }
 
     function collect() {
       const b = hero.getBoundingClientRect(), flat = shown < .0005; shapes = [];
       document.querySelectorAll('[data-gl]').forEach(n => {
         const r = n.getBoundingClientRect();
-        const on = r.width > 0 && shapes.length < 8 && (flat || hero.contains(n));
+        const on = r.width > 0 && shapes.length < 8 && (flat || hero.contains(n)) && r.top + r.height / 2 < b.bottom;
         n.classList.toggle('in-gl', on);
         if (on) shapes.push([r.left - b.left + r.width / 2, r.top - b.top + r.height / 2, r.width / 2, r.height / 2, Math.min(parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0, r.height / 2, r.width / 2)]);
       });
@@ -383,8 +400,8 @@ write(x, el, base);
         if (intro >= 1) lens.held = 0;
       } else if (now > lens.held) {
         // ما حدا ماسكها: بتكمّل جولتها من أقرب نقطة إلها
-        const box = { left, top: tb.top - hb.top, width: tb.width, height: tb.height }, go = ph => roam(ph, W, H, box, rtl, lens.base);
-        if (still.matches) lens.ph = 0; else if (lens.ph < 0) lens.ph = go(0).at(lens.x); else lens.ph = (lens.ph + dt * 2 * Math.PI / ROAM) % (2 * Math.PI);
+        const box = { left, top: tb.top - hb.top, width: tb.width, height: tb.height }, go = ph => roam(ph, W, H, box, rtl, lens.base * 1.3);
+        if (still.matches) lens.ph = 2; else if (lens.ph < 0) lens.ph = go(0).at(lens.x); else lens.ph = (lens.ph + dt * 2 * Math.PI / ROAM) % (2 * Math.PI);
         const q = go(lens.ph); lens.tx = q.x; lens.ty = q.y; lens.tr = lens.base;
       } else lens.ph = -1;
       const f = 1 - Math.exp(-dt * (now > lens.held ? 2.4 : 6));
@@ -404,9 +421,9 @@ write(x, el, base);
         if (g === pb) gl.drawArrays(gl.TRIANGLES, 0, 3);
       });
       // 2) الزجاج: مستطيل حوالين كل قطعة (مع ظلها)، والقطع القريبة من بعض بينجمعوا بمستطيل واحد عشان يضلوا يندمجوا
-      gl.uniform2f(U.LD, light.x, light.y); gl.uniform3f(U.L, lens.x * D, lens.y * D, lens.r * D);
+      const wet = pour(dt); gl.uniform2f(U.LD, light.x, light.y); gl.uniform4fv(U.Q, Q);
       const M = 58, areas = shapes.map(s => ({ a: s[0] - s[2] - M, b: s[1] - s[3] - M, c: s[0] + s[2] + M, d: s[1] + s[3] + M + 7, in: [s] }));
-      if (lens.r > .5) areas.push({ a: lens.x - lens.r - M, b: lens.y - lens.r - M, c: lens.x + lens.r + M, d: lens.y + lens.r + M + 7, in: [] });
+      if (lens.r > .5) areas.push(wet);
       for (let i = 0; i < areas.length; i++) for (let j = i + 1; j < areas.length; j++) { const p = areas[i], q = areas[j];
         if (p.a < q.c && q.a < p.c && p.b < q.d && q.b < p.d) { areas[i] = { a: Math.min(p.a, q.a), b: Math.min(p.b, q.b), c: Math.max(p.c, q.c), d: Math.max(p.d, q.d), in: p.in.concat(q.in) }; areas.splice(j, 1); i = -1; break; } }
       gl.enable(gl.SCISSOR_TEST);
